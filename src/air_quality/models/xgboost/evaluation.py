@@ -119,10 +119,27 @@ def evaluate_by_station_and_hour(
     metrikler eksiktir. Tek gözlemli gruplarda R² eksik bırakılır.
     """
     actual, predicted = _paired_values(y_true, y_pred)
-    if not metadata.columns.is_unique or not {"station", time_column} <= set(metadata.columns):
-        raise ValueError(f"Metadata benzersiz 'station' ve {time_column!r} sütunları içermeli.")
     if len(metadata) != len(actual):
         raise ValueError("Metadata, y_true ve y_pred aynı sayıda satır içermeli.")
+    stations, hours = _station_hours(metadata, time_column)
+
+    frame = pd.DataFrame({
+        "station": stations,
+        "hour": hours.hour,
+        "y_true": actual,
+        "y_pred": predicted,
+    })
+    by_station = _group_metrics(frame, "station")
+    by_hour = _group_metrics(frame, "hour").reindex(range(24))
+    by_hour["n_samples"] = by_hour["n_samples"].fillna(0).astype(int)
+    return by_station, by_hour
+
+
+def _station_hours(
+    metadata: pd.DataFrame, time_column: str
+) -> tuple[np.ndarray, pd.DatetimeIndex]:
+    if not metadata.columns.is_unique or not {"station", time_column} <= set(metadata.columns):
+        raise ValueError(f"Metadata benzersiz 'station' ve {time_column!r} sütunları içermeli.")
     stations = metadata["station"]
     if not stations.map(lambda station: isinstance(station, str) and bool(station.strip())).all():
         raise ValueError("Metadata boş olmayan station anahtarları içermeli.")
@@ -140,17 +157,7 @@ def evaluate_by_station_and_hour(
         raise ValueError("Metadata eksiksiz ve saat dilimsiz tam saat damgaları içermeli.")
     if pd.MultiIndex.from_arrays([stations, hours]).has_duplicates:
         raise ValueError("Metadata yinelenen istasyon-saat anahtarları içeriyor.")
-
-    frame = pd.DataFrame({
-        "station": stations.to_numpy(),
-        "hour": hours.hour,
-        "y_true": actual,
-        "y_pred": predicted,
-    })
-    by_station = _group_metrics(frame, "station")
-    by_hour = _group_metrics(frame, "hour").reindex(range(24))
-    by_hour["n_samples"] = by_hour["n_samples"].fillna(0).astype(int)
-    return by_station, by_hour
+    return stations.to_numpy(), hours
 
 
 def _group_metrics(frame: pd.DataFrame, column: str) -> pd.DataFrame:
