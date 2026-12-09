@@ -5,3 +5,11 @@
 *.txt text eol=lf
 *.pdf binary
 *.png binary
+
+# Published preprocessing fixtures validated by SHA-256.
+/docs/preprocessing/01_data_audit.md -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+/docs/preprocessing/data_profile.json -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+/docs/preprocessing/missing_values.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+/docs/preprocessing/station_summary.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+/docs/preprocessing/02_cleaning_decision_plan.md -text !eol
+/docs/preprocessing/missing_run_analysis.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol

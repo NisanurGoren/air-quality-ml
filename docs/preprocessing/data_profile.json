@@ -1,0 +1,3726 @@
+{
+  "course": "BLM4143 Artificial Intelligence",
+  "source_directory": "PRSA_Data_20130301-20170228",
+  "source_reference": "https://archive.ics.uci.edu/dataset/501/beijing%2Bmulti%2Bsite%2Bair%2Bquality",
+  "expected_period": {
+    "start": "2013-03-01 00:00",
+    "end": "2017-02-28 23:00",
+    "cadence_hours": 1
+  },
+  "methods": {
+    "missing": "NA and blank/whitespace-only fields. Numeric parse failures are counted separately.",
+    "duplicates": "Full rows compare all 18 parsed CSV field strings. A duplicate count excludes the first row in each group.",
+    "station_hour_key": "Exact station label and valid Gregorian date with hour 0–23. No timezone conversion.",
+    "coverage": "Enumerate the documented inclusive hourly grid for each expected station.",
+    "statistics": "Finite parsed values, sample standard deviation, and linearly interpolated quantiles.",
+    "outliers": "Strictly outside pooled Tukey 1.5 × IQR fences. Rainfall uses positive values only. Zero IQR skips screening.",
+    "invalid_negative_columns": [
+      "PM2.5",
+      "PM10",
+      "SO2",
+      "NO2",
+      "CO",
+      "O3",
+      "PRES",
+      "RAIN",
+      "WSPM"
+    ],
+    "pm25_missing_runs": "Consecutive in-window station-hours whose rows all have a missing PM2.5 marker.",
+    "pm25_consistency": "PM2.5 greater than PM10 on rows with both finite readings. Treat as a review flag."
+  },
+  "schema": [
+    {
+      "column": "No",
+      "type": "integer",
+      "unit": null,
+      "role": "row identifier"
+    },
+    {
+      "column": "year",
+      "type": "integer",
+      "unit": null,
+      "role": "timestamp component"
+    },
+    {
+      "column": "month",
+      "type": "integer",
+      "unit": null,
+      "role": "timestamp component"
+    },
+    {
+      "column": "day",
+      "type": "integer",
+      "unit": null,
+      "role": "timestamp component"
+    },
+    {
+      "column": "hour",
+      "type": "integer",
+      "unit": null,
+      "role": "timestamp component"
+    },
+    {
+      "column": "PM2.5",
+      "type": "float",
+      "unit": "µg/m³",
+      "role": "target"
+    },
+    {
+      "column": "PM10",
+      "type": "float",
+      "unit": "µg/m³",
+      "role": "measurement"
+    },
+    {
+      "column": "SO2",
+      "type": "float",
+      "unit": "µg/m³",
+      "role": "measurement"
+    },
+    {
+      "column": "NO2",
+      "type": "float",
+      "unit": "µg/m³",
+      "role": "measurement"
+    },
+    {
+      "column": "CO",
+      "type": "float",
+      "unit": "µg/m³",
+      "role": "measurement"
+    },
+    {
+      "column": "O3",
+      "type": "float",
+      "unit": "µg/m³",
+      "role": "measurement"
+    },
+    {
+      "column": "TEMP",
+      "type": "float",
+      "unit": "°C",
+      "role": "measurement"
+    },
+    {
+      "column": "PRES",
+      "type": "float",
+      "unit": "hPa",
+      "role": "measurement"
+    },
+    {
+      "column": "DEWP",
+      "type": "float",
+      "unit": "°C",
+      "role": "measurement"
+    },
+    {
+      "column": "RAIN",
+      "type": "float",
+      "unit": "mm",
+      "role": "measurement"
+    },
+    {
+      "column": "wd",
+      "type": "string",
+      "unit": null,
+      "role": "measurement"
+    },
+    {
+      "column": "WSPM",
+      "type": "float",
+      "unit": "m/s",
+      "role": "measurement"
+    },
+    {
+      "column": "station",
+      "type": "string",
+      "unit": null,
+      "role": "station identifier"
+    }
+  ],
+  "overall": {
+    "rows": 420768,
+    "rows_with_missing": 38600,
+    "missing_cells": 74027,
+    "duplicate_full_rows": 0,
+    "station_label_mismatches": 0,
+    "invalid_timestamp_rows": 0,
+    "out_of_period_rows": 0,
+    "out_of_order_rows": 0,
+    "unkeyable_rows": 0,
+    "expected_hour_count": 420768,
+    "observed_expected_hours": 420768,
+    "missing_hour_count": 0,
+    "invalid_negative_measurements": 0,
+    "nonpositive_pressure": 0,
+    "pm25_zero": 0,
+    "paired_pm_rows": 411813,
+    "pm25_above_pm10": 21312,
+    "pm25_missing_hour_runs": 2837,
+    "pm25_missing_hour_runs_at_least_24h": 42,
+    "missing_na": {
+      "No": 0,
+      "year": 0,
+      "month": 0,
+      "day": 0,
+      "hour": 0,
+      "PM2.5": 8739,
+      "PM10": 6449,
+      "SO2": 9021,
+      "NO2": 12116,
+      "CO": 20701,
+      "O3": 13277,
+      "TEMP": 398,
+      "PRES": 393,
+      "DEWP": 403,
+      "RAIN": 390,
+      "wd": 1822,
+      "WSPM": 318,
+      "station": 0
+    },
+    "missing_blank": {
+      "No": 0,
+      "year": 0,
+      "month": 0,
+      "day": 0,
+      "hour": 0,
+      "PM2.5": 0,
+      "PM10": 0,
+      "SO2": 0,
+      "NO2": 0,
+      "CO": 0,
+      "O3": 0,
+      "TEMP": 0,
+      "PRES": 0,
+      "DEWP": 0,
+      "RAIN": 0,
+      "wd": 0,
+      "WSPM": 0,
+      "station": 0
+    },
+    "invalid_numeric": {
+      "No": 0,
+      "year": 0,
+      "month": 0,
+      "day": 0,
+      "hour": 0,
+      "PM2.5": 0,
+      "PM10": 0,
+      "SO2": 0,
+      "NO2": 0,
+      "CO": 0,
+      "O3": 0,
+      "TEMP": 0,
+      "PRES": 0,
+      "DEWP": 0,
+      "RAIN": 0,
+      "WSPM": 0
+    },
+    "negative_values": {
+      "No": 0,
+      "year": 0,
+      "month": 0,
+      "day": 0,
+      "hour": 0,
+      "PM2.5": 0,
+      "PM10": 0,
+      "SO2": 0,
+      "NO2": 0,
+      "CO": 0,
+      "O3": 0,
+      "TEMP": 64249,
+      "PRES": 0,
+      "DEWP": 185393,
+      "RAIN": 0,
+      "WSPM": 0
+    },
+    "columns": 18,
+    "file_count": 12,
+    "duplicate_full_row_groups": 0,
+    "duplicate_station_hour_rows": 0,
+    "duplicate_station_hour_groups": 0,
+    "station_labels": [
+      "Aotizhongxin",
+      "Changping",
+      "Dingling",
+      "Dongsi",
+      "Guanyuan",
+      "Gucheng",
+      "Huairou",
+      "Nongzhanguan",
+      "Shunyi",
+      "Tiantan",
+      "Wanliu",
+      "Wanshouxigong"
+    ],
+    "missing_by_column": {
+      "No": {
+        "missing_count": 0,
+        "missing_pct": 0.0,
+        "na_count": 0,
+        "blank_count": 0
+      },
+      "year": {
+        "missing_count": 0,
+        "missing_pct": 0.0,
+        "na_count": 0,
+        "blank_count": 0
+      },
+      "month": {
+        "missing_count": 0,
+        "missing_pct": 0.0,
+        "na_count": 0,
+        "blank_count": 0
+      },
+      "day": {
+        "missing_count": 0,
+        "missing_pct": 0.0,
+        "na_count": 0,
+        "blank_count": 0
+      },
+      "hour": {
+        "missing_count": 0,
+        "missing_pct": 0.0,
+        "na_count": 0,
+        "blank_count": 0
+      },
+      "PM2.5": {
+        "missing_count": 8739,
+        "missing_pct": 2.0769164955509924,
+        "na_count": 8739,
+        "blank_count": 0
+      },
+      "PM10": {
+        "missing_count": 6449,
+        "missing_pct": 1.5326735873450452,
+        "na_count": 6449,
+        "blank_count": 0
+      },
+      "SO2": {
+        "missing_count": 9021,
+        "missing_pct": 2.143936801277664,
+        "na_count": 9021,
+        "blank_count": 0
+      },
+      "NO2": {
+        "missing_count": 12116,
+        "missing_pct": 2.8794965396608108,
+        "na_count": 12116,
+        "blank_count": 0
+      },
+      "CO": {
+        "missing_count": 20701,
+        "missing_pct": 4.9198132937866,
+        "na_count": 20701,
+        "blank_count": 0
+      },
+      "O3": {
+        "missing_count": 13277,
+        "missing_pct": 3.1554205643014677,
+        "na_count": 13277,
+        "blank_count": 0
+      },
+      "TEMP": {
+        "missing_count": 398,
+        "missing_pct": 0.09458894212487641,
+        "na_count": 398,
+        "blank_count": 0
+      },
+      "PRES": {
+        "missing_count": 393,
+        "missing_pct": 0.09340063883185033,
+        "na_count": 393,
+        "blank_count": 0
+      },
+      "DEWP": {
+        "missing_count": 403,
+        "missing_pct": 0.0957772454179025,
+        "na_count": 403,
+        "blank_count": 0
+      },
+      "RAIN": {
+        "missing_count": 390,
+        "missing_pct": 0.09268765685603468,
+        "na_count": 390,
+        "blank_count": 0
+      },
+      "wd": {
+        "missing_count": 1822,
+        "missing_pct": 0.4330177199787056,
+        "na_count": 1822,
+        "blank_count": 0
+      },
+      "WSPM": {
+        "missing_count": 318,
+        "missing_pct": 0.07557608943645905,
+        "na_count": 318,
+        "blank_count": 0
+      },
+      "station": {
+        "missing_count": 0,
+        "missing_pct": 0.0,
+        "na_count": 0,
+        "blank_count": 0
+      }
+    },
+    "missing_cell_pct": 0.9774058652538005,
+    "rows_with_missing_pct": 9.17370142216138
+  },
+  "stations": [
+    {
+      "station": "Aotizhongxin",
+      "file": "PRSA_Data_Aotizhongxin_20130301-20170228.csv",
+      "columns": 18,
+      "rows": 35064,
+      "station_labels": {
+        "Aotizhongxin": 35064
+      },
+      "wind_directions": {
+        "E": 2608,
+        "ENE": 3950,
+        "ESE": 1717,
+        "N": 2066,
+        "NE": 5140,
+        "NNE": 2445,
+        "NNW": 1589,
+        "NW": 1860,
+        "S": 1304,
+        "SE": 1341,
+        "SSE": 1022,
+        "SSW": 2098,
+        "SW": 3359,
+        "W": 1171,
+        "WNW": 1101,
+        "WSW": 2212
+      },
+      "missing_na": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 925,
+        "PM10": 718,
+        "SO2": 935,
+        "NO2": 1023,
+        "CO": 1776,
+        "O3": 1719,
+        "TEMP": 20,
+        "PRES": 20,
+        "DEWP": 20,
+        "RAIN": 20,
+        "wd": 81,
+        "WSPM": 14,
+        "station": 0
+      },
+      "missing_blank": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "wd": 0,
+        "WSPM": 0,
+        "station": 0
+      },
+      "invalid_numeric": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "negative_values": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 5308,
+        "PRES": 0,
+        "DEWP": 14885,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "nonpositive_pressure": 0,
+      "rows_with_missing": 3249,
+      "duplicate_full_rows": 0,
+      "station_label_mismatches": 0,
+      "invalid_timestamp_rows": 0,
+      "out_of_period_rows": 0,
+      "out_of_order_rows": 0,
+      "unkeyable_rows": 0,
+      "first_valid_timestamp_in_file": "2013-03-01 00:00",
+      "last_valid_timestamp_in_file": "2017-02-28 23:00",
+      "pm25_maximum": {
+        "value": 898.0,
+        "timestamp": "2016-02-08 02:00",
+        "source_row_no": 25779
+      },
+      "pm25_zero": 0,
+      "paired_pm_rows": 34130,
+      "pm25_above_pm10": 1183,
+      "missing_by_column": {
+        "No": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "year": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "month": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "day": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "hour": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "PM2.5": {
+          "missing_count": 925,
+          "missing_pct": 2.63803331051791,
+          "na_count": 925,
+          "blank_count": 0
+        },
+        "PM10": {
+          "missing_count": 718,
+          "missing_pct": 2.0476842345425506,
+          "na_count": 718,
+          "blank_count": 0
+        },
+        "SO2": {
+          "missing_count": 935,
+          "missing_pct": 2.666552589550536,
+          "na_count": 935,
+          "blank_count": 0
+        },
+        "NO2": {
+          "missing_count": 1023,
+          "missing_pct": 2.9175222450376452,
+          "na_count": 1023,
+          "blank_count": 0
+        },
+        "CO": {
+          "missing_count": 1776,
+          "missing_pct": 5.065023956194388,
+          "na_count": 1776,
+          "blank_count": 0
+        },
+        "O3": {
+          "missing_count": 1719,
+          "missing_pct": 4.902464065708419,
+          "na_count": 1719,
+          "blank_count": 0
+        },
+        "TEMP": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "PRES": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "DEWP": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "RAIN": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "wd": {
+          "missing_count": 81,
+          "missing_pct": 0.23100616016427106,
+          "na_count": 81,
+          "blank_count": 0
+        },
+        "WSPM": {
+          "missing_count": 14,
+          "missing_pct": 0.03992699064567648,
+          "na_count": 14,
+          "blank_count": 0
+        },
+        "station": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        }
+      },
+      "missing_cells": 7271,
+      "invalid_negative_measurements": 0,
+      "duplicate_station_hour_rows": 0,
+      "duplicate_station_hour_groups": 0,
+      "expected_hour_count": 35064,
+      "observed_expected_hours": 35064,
+      "missing_hour_count": 0,
+      "missing_hour_ranges": [],
+      "pm25_numeric_count": 34139,
+      "pm25_below_global_fence": 0,
+      "pm25_above_global_fence": 1717,
+      "pm25_missing_hour_runs": 209,
+      "pm25_missing_hour_runs_at_least_24h": 5,
+      "pm25_longest_missing_hour_run": {
+        "start": "2014-12-17 10:00",
+        "end": "2014-12-31 16:00",
+        "hours": 343
+      }
+    },
+    {
+      "station": "Changping",
+      "file": "PRSA_Data_Changping_20130301-20170228.csv",
+      "columns": 18,
+      "rows": 35064,
+      "station_labels": {
+        "Changping": 35064
+      },
+      "wind_directions": {
+        "E": 2427,
+        "ENE": 1305,
+        "ESE": 2786,
+        "N": 3777,
+        "NE": 1721,
+        "NNE": 1919,
+        "NNW": 4776,
+        "NW": 3838,
+        "S": 1700,
+        "SE": 1823,
+        "SSE": 1853,
+        "SSW": 1126,
+        "SW": 880,
+        "W": 1412,
+        "WNW": 2877,
+        "WSW": 704
+      },
+      "missing_na": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 774,
+        "PM10": 582,
+        "SO2": 628,
+        "NO2": 667,
+        "CO": 1521,
+        "O3": 604,
+        "TEMP": 53,
+        "PRES": 50,
+        "DEWP": 53,
+        "RAIN": 51,
+        "wd": 140,
+        "WSPM": 43,
+        "station": 0
+      },
+      "missing_blank": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "wd": 0,
+        "WSPM": 0,
+        "station": 0
+      },
+      "invalid_numeric": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "negative_values": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 5115,
+        "PRES": 0,
+        "DEWP": 16287,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "nonpositive_pressure": 0,
+      "rows_with_missing": 2383,
+      "duplicate_full_rows": 0,
+      "station_label_mismatches": 0,
+      "invalid_timestamp_rows": 0,
+      "out_of_period_rows": 0,
+      "out_of_order_rows": 0,
+      "unkeyable_rows": 0,
+      "first_valid_timestamp_in_file": "2013-03-01 00:00",
+      "last_valid_timestamp_in_file": "2017-02-28 23:00",
+      "pm25_maximum": {
+        "value": 882.0,
+        "timestamp": "2016-02-08 02:00",
+        "source_row_no": 25779
+      },
+      "pm25_zero": 0,
+      "paired_pm_rows": 34276,
+      "pm25_above_pm10": 1684,
+      "missing_by_column": {
+        "No": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "year": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "month": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "day": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "hour": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "PM2.5": {
+          "missing_count": 774,
+          "missing_pct": 2.2073921971252566,
+          "na_count": 774,
+          "blank_count": 0
+        },
+        "PM10": {
+          "missing_count": 582,
+          "missing_pct": 1.6598220396988363,
+          "na_count": 582,
+          "blank_count": 0
+        },
+        "SO2": {
+          "missing_count": 628,
+          "missing_pct": 1.7910107232489163,
+          "na_count": 628,
+          "blank_count": 0
+        },
+        "NO2": {
+          "missing_count": 667,
+          "missing_pct": 1.9022359114761578,
+          "na_count": 667,
+          "blank_count": 0
+        },
+        "CO": {
+          "missing_count": 1521,
+          "missing_pct": 4.337782340862423,
+          "na_count": 1521,
+          "blank_count": 0
+        },
+        "O3": {
+          "missing_count": 604,
+          "missing_pct": 1.7225644535706137,
+          "na_count": 604,
+          "blank_count": 0
+        },
+        "TEMP": {
+          "missing_count": 53,
+          "missing_pct": 0.1511521788729181,
+          "na_count": 53,
+          "blank_count": 0
+        },
+        "PRES": {
+          "missing_count": 50,
+          "missing_pct": 0.14259639516313027,
+          "na_count": 50,
+          "blank_count": 0
+        },
+        "DEWP": {
+          "missing_count": 53,
+          "missing_pct": 0.1511521788729181,
+          "na_count": 53,
+          "blank_count": 0
+        },
+        "RAIN": {
+          "missing_count": 51,
+          "missing_pct": 0.14544832306639288,
+          "na_count": 51,
+          "blank_count": 0
+        },
+        "wd": {
+          "missing_count": 140,
+          "missing_pct": 0.3992699064567648,
+          "na_count": 140,
+          "blank_count": 0
+        },
+        "WSPM": {
+          "missing_count": 43,
+          "missing_pct": 0.12263289984029203,
+          "na_count": 43,
+          "blank_count": 0
+        },
+        "station": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        }
+      },
+      "missing_cells": 5166,
+      "invalid_negative_measurements": 0,
+      "duplicate_station_hour_rows": 0,
+      "duplicate_station_hour_groups": 0,
+      "expected_hour_count": 35064,
+      "observed_expected_hours": 35064,
+      "missing_hour_count": 0,
+      "missing_hour_ranges": [],
+      "pm25_numeric_count": 34290,
+      "pm25_below_global_fence": 0,
+      "pm25_above_global_fence": 1152,
+      "pm25_missing_hour_runs": 218,
+      "pm25_missing_hour_runs_at_least_24h": 4,
+      "pm25_longest_missing_hour_run": {
+        "start": "2015-10-03 10:00",
+        "end": "2015-10-10 08:00",
+        "hours": 167
+      }
+    },
+    {
+      "station": "Dingling",
+      "file": "PRSA_Data_Dingling_20130301-20170228.csv",
+      "columns": 18,
+      "rows": 35064,
+      "station_labels": {
+        "Dingling": 35064
+      },
+      "wind_directions": {
+        "E": 2427,
+        "ENE": 1305,
+        "ESE": 2786,
+        "N": 3777,
+        "NE": 1721,
+        "NNE": 1919,
+        "NNW": 4776,
+        "NW": 3838,
+        "S": 1700,
+        "SE": 1823,
+        "SSE": 1853,
+        "SSW": 1126,
+        "SW": 880,
+        "W": 1412,
+        "WNW": 2877,
+        "WSW": 704
+      },
+      "missing_na": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 779,
+        "PM10": 656,
+        "SO2": 730,
+        "NO2": 1234,
+        "CO": 2012,
+        "O3": 1214,
+        "TEMP": 53,
+        "PRES": 50,
+        "DEWP": 53,
+        "RAIN": 51,
+        "wd": 140,
+        "WSPM": 43,
+        "station": 0
+      },
+      "missing_blank": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "wd": 0,
+        "WSPM": 0,
+        "station": 0
+      },
+      "invalid_numeric": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "negative_values": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 5115,
+        "PRES": 0,
+        "DEWP": 16287,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "nonpositive_pressure": 0,
+      "rows_with_missing": 3758,
+      "duplicate_full_rows": 0,
+      "station_label_mismatches": 0,
+      "invalid_timestamp_rows": 0,
+      "out_of_period_rows": 0,
+      "out_of_order_rows": 0,
+      "unkeyable_rows": 0,
+      "first_valid_timestamp_in_file": "2013-03-01 00:00",
+      "last_valid_timestamp_in_file": "2017-02-28 23:00",
+      "pm25_maximum": {
+        "value": 881.0,
+        "timestamp": "2016-02-08 01:00",
+        "source_row_no": 25778
+      },
+      "pm25_zero": 0,
+      "paired_pm_rows": 34257,
+      "pm25_above_pm10": 2949,
+      "missing_by_column": {
+        "No": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "year": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "month": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "day": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "hour": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "PM2.5": {
+          "missing_count": 779,
+          "missing_pct": 2.22165183664157,
+          "na_count": 779,
+          "blank_count": 0
+        },
+        "PM10": {
+          "missing_count": 656,
+          "missing_pct": 1.8708647045402693,
+          "na_count": 656,
+          "blank_count": 0
+        },
+        "SO2": {
+          "missing_count": 730,
+          "missing_pct": 2.081907369381702,
+          "na_count": 730,
+          "blank_count": 0
+        },
+        "NO2": {
+          "missing_count": 1234,
+          "missing_pct": 3.5192790326260552,
+          "na_count": 1234,
+          "blank_count": 0
+        },
+        "CO": {
+          "missing_count": 2012,
+          "missing_pct": 5.738078941364362,
+          "na_count": 2012,
+          "blank_count": 0
+        },
+        "O3": {
+          "missing_count": 1214,
+          "missing_pct": 3.462240474560803,
+          "na_count": 1214,
+          "blank_count": 0
+        },
+        "TEMP": {
+          "missing_count": 53,
+          "missing_pct": 0.1511521788729181,
+          "na_count": 53,
+          "blank_count": 0
+        },
+        "PRES": {
+          "missing_count": 50,
+          "missing_pct": 0.14259639516313027,
+          "na_count": 50,
+          "blank_count": 0
+        },
+        "DEWP": {
+          "missing_count": 53,
+          "missing_pct": 0.1511521788729181,
+          "na_count": 53,
+          "blank_count": 0
+        },
+        "RAIN": {
+          "missing_count": 51,
+          "missing_pct": 0.14544832306639288,
+          "na_count": 51,
+          "blank_count": 0
+        },
+        "wd": {
+          "missing_count": 140,
+          "missing_pct": 0.3992699064567648,
+          "na_count": 140,
+          "blank_count": 0
+        },
+        "WSPM": {
+          "missing_count": 43,
+          "missing_pct": 0.12263289984029203,
+          "na_count": 43,
+          "blank_count": 0
+        },
+        "station": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        }
+      },
+      "missing_cells": 7015,
+      "invalid_negative_measurements": 0,
+      "duplicate_station_hour_rows": 0,
+      "duplicate_station_hour_groups": 0,
+      "expected_hour_count": 35064,
+      "observed_expected_hours": 35064,
+      "missing_hour_count": 0,
+      "missing_hour_ranges": [],
+      "pm25_numeric_count": 34285,
+      "pm25_below_global_fence": 0,
+      "pm25_above_global_fence": 1142,
+      "pm25_missing_hour_runs": 216,
+      "pm25_missing_hour_runs_at_least_24h": 5,
+      "pm25_longest_missing_hour_run": {
+        "start": "2016-10-10 18:00",
+        "end": "2016-10-13 17:00",
+        "hours": 72
+      }
+    },
+    {
+      "station": "Dongsi",
+      "file": "PRSA_Data_Dongsi_20130301-20170228.csv",
+      "columns": 18,
+      "rows": 35064,
+      "station_labels": {
+        "Dongsi": 35064
+      },
+      "wind_directions": {
+        "E": 3564,
+        "ENE": 3861,
+        "ESE": 2706,
+        "N": 1865,
+        "NE": 3540,
+        "NNE": 1928,
+        "NNW": 1693,
+        "NW": 2466,
+        "S": 1547,
+        "SE": 1880,
+        "SSE": 1402,
+        "SSW": 1953,
+        "SW": 2481,
+        "W": 984,
+        "WNW": 1347,
+        "WSW": 1769
+      },
+      "missing_na": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 750,
+        "PM10": 553,
+        "SO2": 663,
+        "NO2": 1601,
+        "CO": 3197,
+        "O3": 664,
+        "TEMP": 20,
+        "PRES": 20,
+        "DEWP": 20,
+        "RAIN": 20,
+        "wd": 78,
+        "WSPM": 14,
+        "station": 0
+      },
+      "missing_blank": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "wd": 0,
+        "WSPM": 0,
+        "station": 0
+      },
+      "invalid_numeric": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "negative_values": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 5222,
+        "PRES": 0,
+        "DEWP": 15475,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "nonpositive_pressure": 0,
+      "rows_with_missing": 4726,
+      "duplicate_full_rows": 0,
+      "station_label_mismatches": 0,
+      "invalid_timestamp_rows": 0,
+      "out_of_period_rows": 0,
+      "out_of_order_rows": 0,
+      "unkeyable_rows": 0,
+      "first_valid_timestamp_in_file": "2013-03-01 00:00",
+      "last_valid_timestamp_in_file": "2017-02-28 23:00",
+      "pm25_maximum": {
+        "value": 737.0,
+        "timestamp": "2014-02-14 23:00",
+        "source_row_no": 8424
+      },
+      "pm25_zero": 0,
+      "paired_pm_rows": 34295,
+      "pm25_above_pm10": 2156,
+      "missing_by_column": {
+        "No": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "year": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "month": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "day": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "hour": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "PM2.5": {
+          "missing_count": 750,
+          "missing_pct": 2.138945927446954,
+          "na_count": 750,
+          "blank_count": 0
+        },
+        "PM10": {
+          "missing_count": 553,
+          "missing_pct": 1.577116130504221,
+          "na_count": 553,
+          "blank_count": 0
+        },
+        "SO2": {
+          "missing_count": 663,
+          "missing_pct": 1.8908281998631074,
+          "na_count": 663,
+          "blank_count": 0
+        },
+        "NO2": {
+          "missing_count": 1601,
+          "missing_pct": 4.565936573123431,
+          "na_count": 1601,
+          "blank_count": 0
+        },
+        "CO": {
+          "missing_count": 3197,
+          "missing_pct": 9.11761350673055,
+          "na_count": 3197,
+          "blank_count": 0
+        },
+        "O3": {
+          "missing_count": 664,
+          "missing_pct": 1.89368012776637,
+          "na_count": 664,
+          "blank_count": 0
+        },
+        "TEMP": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "PRES": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "DEWP": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "RAIN": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "wd": {
+          "missing_count": 78,
+          "missing_pct": 0.22245037645448323,
+          "na_count": 78,
+          "blank_count": 0
+        },
+        "WSPM": {
+          "missing_count": 14,
+          "missing_pct": 0.03992699064567648,
+          "na_count": 14,
+          "blank_count": 0
+        },
+        "station": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        }
+      },
+      "missing_cells": 7600,
+      "invalid_negative_measurements": 0,
+      "duplicate_station_hour_rows": 0,
+      "duplicate_station_hour_groups": 0,
+      "expected_hour_count": 35064,
+      "observed_expected_hours": 35064,
+      "missing_hour_count": 0,
+      "missing_hour_ranges": [],
+      "pm25_numeric_count": 34314,
+      "pm25_below_global_fence": 0,
+      "pm25_above_global_fence": 1979,
+      "pm25_missing_hour_runs": 214,
+      "pm25_missing_hour_runs_at_least_24h": 6,
+      "pm25_longest_missing_hour_run": {
+        "start": "2016-06-04 09:00",
+        "end": "2016-06-06 18:00",
+        "hours": 58
+      }
+    },
+    {
+      "station": "Guanyuan",
+      "file": "PRSA_Data_Guanyuan_20130301-20170228.csv",
+      "columns": 18,
+      "rows": 35064,
+      "station_labels": {
+        "Guanyuan": 35064
+      },
+      "wind_directions": {
+        "E": 2608,
+        "ENE": 3950,
+        "ESE": 1717,
+        "N": 2066,
+        "NE": 5140,
+        "NNE": 2445,
+        "NNW": 1589,
+        "NW": 1860,
+        "S": 1304,
+        "SE": 1341,
+        "SSE": 1022,
+        "SSW": 2098,
+        "SW": 3359,
+        "W": 1171,
+        "WNW": 1101,
+        "WSW": 2212
+      },
+      "missing_na": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 616,
+        "PM10": 429,
+        "SO2": 474,
+        "NO2": 659,
+        "CO": 1753,
+        "O3": 1173,
+        "TEMP": 20,
+        "PRES": 20,
+        "DEWP": 20,
+        "RAIN": 20,
+        "wd": 81,
+        "WSPM": 14,
+        "station": 0
+      },
+      "missing_blank": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "wd": 0,
+        "WSPM": 0,
+        "station": 0
+      },
+      "invalid_numeric": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "negative_values": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 5308,
+        "PRES": 0,
+        "DEWP": 14885,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "nonpositive_pressure": 0,
+      "rows_with_missing": 2801,
+      "duplicate_full_rows": 0,
+      "station_label_mismatches": 0,
+      "invalid_timestamp_rows": 0,
+      "out_of_period_rows": 0,
+      "out_of_order_rows": 0,
+      "unkeyable_rows": 0,
+      "first_valid_timestamp_in_file": "2013-03-01 00:00",
+      "last_valid_timestamp_in_file": "2017-02-28 23:00",
+      "pm25_maximum": {
+        "value": 680.0,
+        "timestamp": "2015-12-01 14:00",
+        "source_row_no": 24135
+      },
+      "pm25_zero": 0,
+      "paired_pm_rows": 34437,
+      "pm25_above_pm10": 1369,
+      "missing_by_column": {
+        "No": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "year": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "month": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "day": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "hour": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "PM2.5": {
+          "missing_count": 616,
+          "missing_pct": 1.756787588409765,
+          "na_count": 616,
+          "blank_count": 0
+        },
+        "PM10": {
+          "missing_count": 429,
+          "missing_pct": 1.2234770704996578,
+          "na_count": 429,
+          "blank_count": 0
+        },
+        "SO2": {
+          "missing_count": 474,
+          "missing_pct": 1.351813826146475,
+          "na_count": 474,
+          "blank_count": 0
+        },
+        "NO2": {
+          "missing_count": 659,
+          "missing_pct": 1.8794204882500571,
+          "na_count": 659,
+          "blank_count": 0
+        },
+        "CO": {
+          "missing_count": 1753,
+          "missing_pct": 4.9994296144193475,
+          "na_count": 1753,
+          "blank_count": 0
+        },
+        "O3": {
+          "missing_count": 1173,
+          "missing_pct": 3.3453114305270364,
+          "na_count": 1173,
+          "blank_count": 0
+        },
+        "TEMP": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "PRES": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "DEWP": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "RAIN": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "wd": {
+          "missing_count": 81,
+          "missing_pct": 0.23100616016427106,
+          "na_count": 81,
+          "blank_count": 0
+        },
+        "WSPM": {
+          "missing_count": 14,
+          "missing_pct": 0.03992699064567648,
+          "na_count": 14,
+          "blank_count": 0
+        },
+        "station": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        }
+      },
+      "missing_cells": 5279,
+      "invalid_negative_measurements": 0,
+      "duplicate_station_hour_rows": 0,
+      "duplicate_station_hour_groups": 0,
+      "expected_hour_count": 35064,
+      "observed_expected_hours": 35064,
+      "missing_hour_count": 0,
+      "missing_hour_ranges": [],
+      "pm25_numeric_count": 34448,
+      "pm25_below_global_fence": 0,
+      "pm25_above_global_fence": 1632,
+      "pm25_missing_hour_runs": 189,
+      "pm25_missing_hour_runs_at_least_24h": 5,
+      "pm25_longest_missing_hour_run": {
+        "start": "2014-08-12 12:00",
+        "end": "2014-08-15 10:00",
+        "hours": 71
+      }
+    },
+    {
+      "station": "Gucheng",
+      "file": "PRSA_Data_Gucheng_20130301-20170228.csv",
+      "columns": 18,
+      "rows": 35064,
+      "station_labels": {
+        "Gucheng": 35064
+      },
+      "wind_directions": {
+        "E": 1607,
+        "ENE": 1885,
+        "ESE": 1353,
+        "N": 3949,
+        "NE": 3119,
+        "NNE": 2602,
+        "NNW": 1614,
+        "NW": 2758,
+        "S": 2343,
+        "SE": 1342,
+        "SSE": 1553,
+        "SSW": 2762,
+        "SW": 1993,
+        "W": 2331,
+        "WNW": 2073,
+        "WSW": 1621
+      },
+      "missing_na": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 646,
+        "PM10": 381,
+        "SO2": 507,
+        "NO2": 668,
+        "CO": 1401,
+        "O3": 729,
+        "TEMP": 51,
+        "PRES": 50,
+        "DEWP": 51,
+        "RAIN": 43,
+        "wd": 159,
+        "WSPM": 42,
+        "station": 0
+      },
+      "missing_blank": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "wd": 0,
+        "WSPM": 0,
+        "station": 0
+      },
+      "invalid_numeric": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "negative_values": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 4887,
+        "PRES": 0,
+        "DEWP": 15362,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "nonpositive_pressure": 0,
+      "rows_with_missing": 2560,
+      "duplicate_full_rows": 0,
+      "station_label_mismatches": 0,
+      "invalid_timestamp_rows": 0,
+      "out_of_period_rows": 0,
+      "out_of_order_rows": 0,
+      "unkeyable_rows": 0,
+      "first_valid_timestamp_in_file": "2013-03-01 00:00",
+      "last_valid_timestamp_in_file": "2017-02-28 23:00",
+      "pm25_maximum": {
+        "value": 770.0,
+        "timestamp": "2014-02-14 22:00",
+        "source_row_no": 8423
+      },
+      "pm25_zero": 0,
+      "paired_pm_rows": 34400,
+      "pm25_above_pm10": 1591,
+      "missing_by_column": {
+        "No": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "year": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "month": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "day": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "hour": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "PM2.5": {
+          "missing_count": 646,
+          "missing_pct": 1.8423454255076432,
+          "na_count": 646,
+          "blank_count": 0
+        },
+        "PM10": {
+          "missing_count": 381,
+          "missing_pct": 1.0865845311430526,
+          "na_count": 381,
+          "blank_count": 0
+        },
+        "SO2": {
+          "missing_count": 507,
+          "missing_pct": 1.445927446954141,
+          "na_count": 507,
+          "blank_count": 0
+        },
+        "NO2": {
+          "missing_count": 668,
+          "missing_pct": 1.9050878393794204,
+          "na_count": 668,
+          "blank_count": 0
+        },
+        "CO": {
+          "missing_count": 1401,
+          "missing_pct": 3.9955509924709105,
+          "na_count": 1401,
+          "blank_count": 0
+        },
+        "O3": {
+          "missing_count": 729,
+          "missing_pct": 2.0790554414784395,
+          "na_count": 729,
+          "blank_count": 0
+        },
+        "TEMP": {
+          "missing_count": 51,
+          "missing_pct": 0.14544832306639288,
+          "na_count": 51,
+          "blank_count": 0
+        },
+        "PRES": {
+          "missing_count": 50,
+          "missing_pct": 0.14259639516313027,
+          "na_count": 50,
+          "blank_count": 0
+        },
+        "DEWP": {
+          "missing_count": 51,
+          "missing_pct": 0.14544832306639288,
+          "na_count": 51,
+          "blank_count": 0
+        },
+        "RAIN": {
+          "missing_count": 43,
+          "missing_pct": 0.12263289984029203,
+          "na_count": 43,
+          "blank_count": 0
+        },
+        "wd": {
+          "missing_count": 159,
+          "missing_pct": 0.4534565366187543,
+          "na_count": 159,
+          "blank_count": 0
+        },
+        "WSPM": {
+          "missing_count": 42,
+          "missing_pct": 0.11978097193702943,
+          "na_count": 42,
+          "blank_count": 0
+        },
+        "station": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        }
+      },
+      "missing_cells": 4728,
+      "invalid_negative_measurements": 0,
+      "duplicate_station_hour_rows": 0,
+      "duplicate_station_hour_groups": 0,
+      "expected_hour_count": 35064,
+      "observed_expected_hours": 35064,
+      "missing_hour_count": 0,
+      "missing_hour_ranges": [],
+      "pm25_numeric_count": 34418,
+      "pm25_below_global_fence": 0,
+      "pm25_above_global_fence": 1704,
+      "pm25_missing_hour_runs": 218,
+      "pm25_missing_hour_runs_at_least_24h": 2,
+      "pm25_longest_missing_hour_run": {
+        "start": "2013-06-07 12:00",
+        "end": "2013-06-09 17:00",
+        "hours": 54
+      }
+    },
+    {
+      "station": "Huairou",
+      "file": "PRSA_Data_Huairou_20130301-20170228.csv",
+      "columns": 18,
+      "rows": 35064,
+      "station_labels": {
+        "Huairou": 35064
+      },
+      "wind_directions": {
+        "E": 2159,
+        "ENE": 2026,
+        "ESE": 2022,
+        "N": 1367,
+        "NE": 2252,
+        "NNE": 1687,
+        "NNW": 1663,
+        "NW": 4943,
+        "S": 1328,
+        "SE": 2113,
+        "SSE": 1573,
+        "SSW": 1350,
+        "SW": 1797,
+        "W": 2138,
+        "WNW": 4876,
+        "WSW": 1468
+      },
+      "missing_na": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 953,
+        "PM10": 777,
+        "SO2": 980,
+        "NO2": 1639,
+        "CO": 1422,
+        "O3": 1151,
+        "TEMP": 51,
+        "PRES": 53,
+        "DEWP": 53,
+        "RAIN": 55,
+        "wd": 302,
+        "WSPM": 49,
+        "station": 0
+      },
+      "missing_blank": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "wd": 0,
+        "WSPM": 0,
+        "station": 0
+      },
+      "invalid_numeric": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "negative_values": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 6684,
+        "PRES": 0,
+        "DEWP": 15770,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "nonpositive_pressure": 0,
+      "rows_with_missing": 3356,
+      "duplicate_full_rows": 0,
+      "station_label_mismatches": 0,
+      "invalid_timestamp_rows": 0,
+      "out_of_period_rows": 0,
+      "out_of_order_rows": 0,
+      "unkeyable_rows": 0,
+      "first_valid_timestamp_in_file": "2013-03-01 00:00",
+      "last_valid_timestamp_in_file": "2017-02-28 23:00",
+      "pm25_maximum": {
+        "value": 762.0,
+        "timestamp": "2015-02-19 02:00",
+        "source_row_no": 17283
+      },
+      "pm25_zero": 0,
+      "paired_pm_rows": 34086,
+      "pm25_above_pm10": 1485,
+      "missing_by_column": {
+        "No": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "year": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "month": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "day": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "hour": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "PM2.5": {
+          "missing_count": 953,
+          "missing_pct": 2.717887291809263,
+          "na_count": 953,
+          "blank_count": 0
+        },
+        "PM10": {
+          "missing_count": 777,
+          "missing_pct": 2.2159479808350446,
+          "na_count": 777,
+          "blank_count": 0
+        },
+        "SO2": {
+          "missing_count": 980,
+          "missing_pct": 2.7948893451973533,
+          "na_count": 980,
+          "blank_count": 0
+        },
+        "NO2": {
+          "missing_count": 1639,
+          "missing_pct": 4.674309833447411,
+          "na_count": 1639,
+          "blank_count": 0
+        },
+        "CO": {
+          "missing_count": 1422,
+          "missing_pct": 4.055441478439425,
+          "na_count": 1422,
+          "blank_count": 0
+        },
+        "O3": {
+          "missing_count": 1151,
+          "missing_pct": 3.282569016655259,
+          "na_count": 1151,
+          "blank_count": 0
+        },
+        "TEMP": {
+          "missing_count": 51,
+          "missing_pct": 0.14544832306639288,
+          "na_count": 51,
+          "blank_count": 0
+        },
+        "PRES": {
+          "missing_count": 53,
+          "missing_pct": 0.1511521788729181,
+          "na_count": 53,
+          "blank_count": 0
+        },
+        "DEWP": {
+          "missing_count": 53,
+          "missing_pct": 0.1511521788729181,
+          "na_count": 53,
+          "blank_count": 0
+        },
+        "RAIN": {
+          "missing_count": 55,
+          "missing_pct": 0.1568560346794433,
+          "na_count": 55,
+          "blank_count": 0
+        },
+        "wd": {
+          "missing_count": 302,
+          "missing_pct": 0.8612822267853069,
+          "na_count": 302,
+          "blank_count": 0
+        },
+        "WSPM": {
+          "missing_count": 49,
+          "missing_pct": 0.13974446725986767,
+          "na_count": 49,
+          "blank_count": 0
+        },
+        "station": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        }
+      },
+      "missing_cells": 7485,
+      "invalid_negative_measurements": 0,
+      "duplicate_station_hour_rows": 0,
+      "duplicate_station_hour_groups": 0,
+      "expected_hour_count": 35064,
+      "observed_expected_hours": 35064,
+      "missing_hour_count": 0,
+      "missing_hour_ranges": [],
+      "pm25_numeric_count": 34111,
+      "pm25_below_global_fence": 0,
+      "pm25_above_global_fence": 1021,
+      "pm25_missing_hour_runs": 264,
+      "pm25_missing_hour_runs_at_least_24h": 6,
+      "pm25_longest_missing_hour_run": {
+        "start": "2013-05-06 20:00",
+        "end": "2013-05-15 11:00",
+        "hours": 208
+      }
+    },
+    {
+      "station": "Nongzhanguan",
+      "file": "PRSA_Data_Nongzhanguan_20130301-20170228.csv",
+      "columns": 18,
+      "rows": 35064,
+      "station_labels": {
+        "Nongzhanguan": 35064
+      },
+      "wind_directions": {
+        "E": 3564,
+        "ENE": 3861,
+        "ESE": 2706,
+        "N": 1865,
+        "NE": 3540,
+        "NNE": 1928,
+        "NNW": 1693,
+        "NW": 2466,
+        "S": 1547,
+        "SE": 1880,
+        "SSE": 1402,
+        "SSW": 1953,
+        "SW": 2481,
+        "W": 984,
+        "WNW": 1347,
+        "WSW": 1769
+      },
+      "missing_na": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 628,
+        "PM10": 440,
+        "SO2": 446,
+        "NO2": 692,
+        "CO": 1206,
+        "O3": 506,
+        "TEMP": 20,
+        "PRES": 20,
+        "DEWP": 20,
+        "RAIN": 20,
+        "wd": 78,
+        "WSPM": 14,
+        "station": 0
+      },
+      "missing_blank": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "wd": 0,
+        "WSPM": 0,
+        "station": 0
+      },
+      "invalid_numeric": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "negative_values": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 5222,
+        "PRES": 0,
+        "DEWP": 15475,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "nonpositive_pressure": 0,
+      "rows_with_missing": 1950,
+      "duplicate_full_rows": 0,
+      "station_label_mismatches": 0,
+      "invalid_timestamp_rows": 0,
+      "out_of_period_rows": 0,
+      "out_of_order_rows": 0,
+      "unkeyable_rows": 0,
+      "first_valid_timestamp_in_file": "2013-03-01 00:00",
+      "last_valid_timestamp_in_file": "2017-02-28 23:00",
+      "pm25_maximum": {
+        "value": 844.0,
+        "timestamp": "2013-05-05 12:00",
+        "source_row_no": 1573
+      },
+      "pm25_zero": 0,
+      "paired_pm_rows": 34421,
+      "pm25_above_pm10": 1850,
+      "missing_by_column": {
+        "No": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "year": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "month": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "day": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "hour": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "PM2.5": {
+          "missing_count": 628,
+          "missing_pct": 1.7910107232489163,
+          "na_count": 628,
+          "blank_count": 0
+        },
+        "PM10": {
+          "missing_count": 440,
+          "missing_pct": 1.2548482774355465,
+          "na_count": 440,
+          "blank_count": 0
+        },
+        "SO2": {
+          "missing_count": 446,
+          "missing_pct": 1.2719598448551221,
+          "na_count": 446,
+          "blank_count": 0
+        },
+        "NO2": {
+          "missing_count": 692,
+          "missing_pct": 1.973534109057723,
+          "na_count": 692,
+          "blank_count": 0
+        },
+        "CO": {
+          "missing_count": 1206,
+          "missing_pct": 3.439425051334702,
+          "na_count": 1206,
+          "blank_count": 0
+        },
+        "O3": {
+          "missing_count": 506,
+          "missing_pct": 1.4430755190508784,
+          "na_count": 506,
+          "blank_count": 0
+        },
+        "TEMP": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "PRES": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "DEWP": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "RAIN": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "wd": {
+          "missing_count": 78,
+          "missing_pct": 0.22245037645448323,
+          "na_count": 78,
+          "blank_count": 0
+        },
+        "WSPM": {
+          "missing_count": 14,
+          "missing_pct": 0.03992699064567648,
+          "na_count": 14,
+          "blank_count": 0
+        },
+        "station": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        }
+      },
+      "missing_cells": 4090,
+      "invalid_negative_measurements": 0,
+      "duplicate_station_hour_rows": 0,
+      "duplicate_station_hour_groups": 0,
+      "expected_hour_count": 35064,
+      "observed_expected_hours": 35064,
+      "missing_hour_count": 0,
+      "missing_hour_ranges": [],
+      "pm25_numeric_count": 34436,
+      "pm25_below_global_fence": 0,
+      "pm25_above_global_fence": 1973,
+      "pm25_missing_hour_runs": 253,
+      "pm25_missing_hour_runs_at_least_24h": 1,
+      "pm25_longest_missing_hour_run": {
+        "start": "2015-10-08 10:00",
+        "end": "2015-10-10 17:00",
+        "hours": 56
+      }
+    },
+    {
+      "station": "Shunyi",
+      "file": "PRSA_Data_Shunyi_20130301-20170228.csv",
+      "columns": 18,
+      "rows": 35064,
+      "station_labels": {
+        "Shunyi": 35064
+      },
+      "wind_directions": {
+        "E": 1153,
+        "ENE": 1416,
+        "ESE": 1377,
+        "N": 3877,
+        "NE": 3351,
+        "NNE": 4540,
+        "NNW": 1656,
+        "NW": 2446,
+        "S": 2613,
+        "SE": 2665,
+        "SSE": 2963,
+        "SSW": 1586,
+        "SW": 973,
+        "W": 1177,
+        "WNW": 2051,
+        "WSW": 737
+      },
+      "missing_na": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 913,
+        "PM10": 548,
+        "SO2": 1296,
+        "NO2": 1365,
+        "CO": 2178,
+        "O3": 1489,
+        "TEMP": 51,
+        "PRES": 51,
+        "DEWP": 54,
+        "RAIN": 51,
+        "wd": 483,
+        "WSPM": 44,
+        "station": 0
+      },
+      "missing_blank": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "wd": 0,
+        "WSPM": 0,
+        "station": 0
+      },
+      "invalid_numeric": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "negative_values": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 5679,
+        "PRES": 0,
+        "DEWP": 15486,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "nonpositive_pressure": 0,
+      "rows_with_missing": 4870,
+      "duplicate_full_rows": 0,
+      "station_label_mismatches": 0,
+      "invalid_timestamp_rows": 0,
+      "out_of_period_rows": 0,
+      "out_of_order_rows": 0,
+      "unkeyable_rows": 0,
+      "first_valid_timestamp_in_file": "2013-03-01 00:00",
+      "last_valid_timestamp_in_file": "2017-02-28 23:00",
+      "pm25_maximum": {
+        "value": 941.0,
+        "timestamp": "2016-02-08 02:00",
+        "source_row_no": 25779
+      },
+      "pm25_zero": 0,
+      "paired_pm_rows": 34128,
+      "pm25_above_pm10": 1884,
+      "missing_by_column": {
+        "No": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "year": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "month": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "day": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "hour": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "PM2.5": {
+          "missing_count": 913,
+          "missing_pct": 2.603810175678759,
+          "na_count": 913,
+          "blank_count": 0
+        },
+        "PM10": {
+          "missing_count": 548,
+          "missing_pct": 1.562856490987908,
+          "na_count": 548,
+          "blank_count": 0
+        },
+        "SO2": {
+          "missing_count": 1296,
+          "missing_pct": 3.696098562628337,
+          "na_count": 1296,
+          "blank_count": 0
+        },
+        "NO2": {
+          "missing_count": 1365,
+          "missing_pct": 3.8928815879534566,
+          "na_count": 1365,
+          "blank_count": 0
+        },
+        "CO": {
+          "missing_count": 2178,
+          "missing_pct": 6.211498973305955,
+          "na_count": 2178,
+          "blank_count": 0
+        },
+        "O3": {
+          "missing_count": 1489,
+          "missing_pct": 4.24652064795802,
+          "na_count": 1489,
+          "blank_count": 0
+        },
+        "TEMP": {
+          "missing_count": 51,
+          "missing_pct": 0.14544832306639288,
+          "na_count": 51,
+          "blank_count": 0
+        },
+        "PRES": {
+          "missing_count": 51,
+          "missing_pct": 0.14544832306639288,
+          "na_count": 51,
+          "blank_count": 0
+        },
+        "DEWP": {
+          "missing_count": 54,
+          "missing_pct": 0.1540041067761807,
+          "na_count": 54,
+          "blank_count": 0
+        },
+        "RAIN": {
+          "missing_count": 51,
+          "missing_pct": 0.14544832306639288,
+          "na_count": 51,
+          "blank_count": 0
+        },
+        "wd": {
+          "missing_count": 483,
+          "missing_pct": 1.3774811772758384,
+          "na_count": 483,
+          "blank_count": 0
+        },
+        "WSPM": {
+          "missing_count": 44,
+          "missing_pct": 0.12548482774355466,
+          "na_count": 44,
+          "blank_count": 0
+        },
+        "station": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        }
+      },
+      "missing_cells": 8523,
+      "invalid_negative_measurements": 0,
+      "duplicate_station_hour_rows": 0,
+      "duplicate_station_hour_groups": 0,
+      "expected_hour_count": 35064,
+      "observed_expected_hours": 35064,
+      "missing_hour_count": 0,
+      "missing_hour_ranges": [],
+      "pm25_numeric_count": 34151,
+      "pm25_below_global_fence": 0,
+      "pm25_above_global_fence": 1593,
+      "pm25_missing_hour_runs": 279,
+      "pm25_missing_hour_runs_at_least_24h": 5,
+      "pm25_longest_missing_hour_run": {
+        "start": "2013-07-09 15:00",
+        "end": "2013-07-17 19:00",
+        "hours": 197
+      }
+    },
+    {
+      "station": "Tiantan",
+      "file": "PRSA_Data_Tiantan_20130301-20170228.csv",
+      "columns": 18,
+      "rows": 35064,
+      "station_labels": {
+        "Tiantan": 35064
+      },
+      "wind_directions": {
+        "E": 3564,
+        "ENE": 3861,
+        "ESE": 2706,
+        "N": 1865,
+        "NE": 3540,
+        "NNE": 1928,
+        "NNW": 1693,
+        "NW": 2466,
+        "S": 1547,
+        "SE": 1880,
+        "SSE": 1402,
+        "SSW": 1953,
+        "SW": 2481,
+        "W": 984,
+        "WNW": 1347,
+        "WSW": 1769
+      },
+      "missing_na": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 677,
+        "PM10": 597,
+        "SO2": 1118,
+        "NO2": 744,
+        "CO": 1126,
+        "O3": 843,
+        "TEMP": 20,
+        "PRES": 20,
+        "DEWP": 20,
+        "RAIN": 20,
+        "wd": 78,
+        "WSPM": 14,
+        "station": 0
+      },
+      "missing_blank": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "wd": 0,
+        "WSPM": 0,
+        "station": 0
+      },
+      "invalid_numeric": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "negative_values": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 5222,
+        "PRES": 0,
+        "DEWP": 15475,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "nonpositive_pressure": 0,
+      "rows_with_missing": 2221,
+      "duplicate_full_rows": 0,
+      "station_label_mismatches": 0,
+      "invalid_timestamp_rows": 0,
+      "out_of_period_rows": 0,
+      "out_of_order_rows": 0,
+      "unkeyable_rows": 0,
+      "first_valid_timestamp_in_file": "2013-03-01 00:00",
+      "last_valid_timestamp_in_file": "2017-02-28 23:00",
+      "pm25_maximum": {
+        "value": 821.0,
+        "timestamp": "2016-02-08 03:00",
+        "source_row_no": 25780
+      },
+      "pm25_zero": 0,
+      "paired_pm_rows": 34371,
+      "pm25_above_pm10": 1620,
+      "missing_by_column": {
+        "No": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "year": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "month": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "day": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "hour": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "PM2.5": {
+          "missing_count": 677,
+          "missing_pct": 1.9307551905087839,
+          "na_count": 677,
+          "blank_count": 0
+        },
+        "PM10": {
+          "missing_count": 597,
+          "missing_pct": 1.7026009582477755,
+          "na_count": 597,
+          "blank_count": 0
+        },
+        "SO2": {
+          "missing_count": 1118,
+          "missing_pct": 3.188455395847593,
+          "na_count": 1118,
+          "blank_count": 0
+        },
+        "NO2": {
+          "missing_count": 744,
+          "missing_pct": 2.1218343600273784,
+          "na_count": 744,
+          "blank_count": 0
+        },
+        "CO": {
+          "missing_count": 1126,
+          "missing_pct": 3.2112708190736936,
+          "na_count": 1126,
+          "blank_count": 0
+        },
+        "O3": {
+          "missing_count": 843,
+          "missing_pct": 2.4041752224503763,
+          "na_count": 843,
+          "blank_count": 0
+        },
+        "TEMP": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "PRES": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "DEWP": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "RAIN": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "wd": {
+          "missing_count": 78,
+          "missing_pct": 0.22245037645448323,
+          "na_count": 78,
+          "blank_count": 0
+        },
+        "WSPM": {
+          "missing_count": 14,
+          "missing_pct": 0.03992699064567648,
+          "na_count": 14,
+          "blank_count": 0
+        },
+        "station": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        }
+      },
+      "missing_cells": 5277,
+      "invalid_negative_measurements": 0,
+      "duplicate_station_hour_rows": 0,
+      "duplicate_station_hour_groups": 0,
+      "expected_hour_count": 35064,
+      "observed_expected_hours": 35064,
+      "missing_hour_count": 0,
+      "missing_hour_ranges": [],
+      "pm25_numeric_count": 34387,
+      "pm25_below_global_fence": 0,
+      "pm25_above_global_fence": 1631,
+      "pm25_missing_hour_runs": 355,
+      "pm25_missing_hour_runs_at_least_24h": 1,
+      "pm25_longest_missing_hour_run": {
+        "start": "2014-10-03 11:00",
+        "end": "2014-10-04 10:00",
+        "hours": 24
+      }
+    },
+    {
+      "station": "Wanliu",
+      "file": "PRSA_Data_Wanliu_20130301-20170228.csv",
+      "columns": 18,
+      "rows": 35064,
+      "station_labels": {
+        "Wanliu": 35064
+      },
+      "wind_directions": {
+        "E": 1264,
+        "ENE": 3642,
+        "ESE": 572,
+        "N": 3219,
+        "NE": 6703,
+        "NNE": 3327,
+        "NNW": 1397,
+        "NW": 1107,
+        "S": 966,
+        "SE": 707,
+        "SSE": 615,
+        "SSW": 2101,
+        "SW": 4644,
+        "W": 1335,
+        "WNW": 813,
+        "WSW": 2529
+      },
+      "missing_na": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 382,
+        "PM10": 284,
+        "SO2": 575,
+        "NO2": 1070,
+        "CO": 1812,
+        "O3": 2107,
+        "TEMP": 20,
+        "PRES": 20,
+        "DEWP": 20,
+        "RAIN": 20,
+        "wd": 123,
+        "WSPM": 14,
+        "station": 0
+      },
+      "missing_blank": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "wd": 0,
+        "WSPM": 0,
+        "station": 0
+      },
+      "invalid_numeric": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "negative_values": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 5415,
+        "PRES": 0,
+        "DEWP": 14742,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "nonpositive_pressure": 0,
+      "rows_with_missing": 4430,
+      "duplicate_full_rows": 0,
+      "station_label_mismatches": 0,
+      "invalid_timestamp_rows": 0,
+      "out_of_period_rows": 0,
+      "out_of_order_rows": 0,
+      "unkeyable_rows": 0,
+      "first_valid_timestamp_in_file": "2013-03-01 00:00",
+      "last_valid_timestamp_in_file": "2017-02-28 23:00",
+      "pm25_maximum": {
+        "value": 957.0,
+        "timestamp": "2016-02-08 02:00",
+        "source_row_no": 25779
+      },
+      "pm25_zero": 0,
+      "paired_pm_rows": 34661,
+      "pm25_above_pm10": 1902,
+      "missing_by_column": {
+        "No": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "year": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "month": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "day": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "hour": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "PM2.5": {
+          "missing_count": 382,
+          "missing_pct": 1.0894364590463153,
+          "na_count": 382,
+          "blank_count": 0
+        },
+        "PM10": {
+          "missing_count": 284,
+          "missing_pct": 0.8099475245265799,
+          "na_count": 284,
+          "blank_count": 0
+        },
+        "SO2": {
+          "missing_count": 575,
+          "missing_pct": 1.639858544375998,
+          "na_count": 575,
+          "blank_count": 0
+        },
+        "NO2": {
+          "missing_count": 1070,
+          "missing_pct": 3.051562856490988,
+          "na_count": 1070,
+          "blank_count": 0
+        },
+        "CO": {
+          "missing_count": 1812,
+          "missing_pct": 5.167693360711842,
+          "na_count": 1812,
+          "blank_count": 0
+        },
+        "O3": {
+          "missing_count": 2107,
+          "missing_pct": 6.00901209217431,
+          "na_count": 2107,
+          "blank_count": 0
+        },
+        "TEMP": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "PRES": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "DEWP": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "RAIN": {
+          "missing_count": 20,
+          "missing_pct": 0.05703855806525211,
+          "na_count": 20,
+          "blank_count": 0
+        },
+        "wd": {
+          "missing_count": 123,
+          "missing_pct": 0.35078713210130047,
+          "na_count": 123,
+          "blank_count": 0
+        },
+        "WSPM": {
+          "missing_count": 14,
+          "missing_pct": 0.03992699064567648,
+          "na_count": 14,
+          "blank_count": 0
+        },
+        "station": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        }
+      },
+      "missing_cells": 6447,
+      "invalid_negative_measurements": 0,
+      "duplicate_station_hour_rows": 0,
+      "duplicate_station_hour_groups": 0,
+      "expected_hour_count": 35064,
+      "observed_expected_hours": 35064,
+      "missing_hour_count": 0,
+      "missing_hour_ranges": [],
+      "pm25_numeric_count": 34682,
+      "pm25_below_global_fence": 0,
+      "pm25_above_global_fence": 1723,
+      "pm25_missing_hour_runs": 180,
+      "pm25_missing_hour_runs_at_least_24h": 0,
+      "pm25_longest_missing_hour_run": {
+        "start": "2015-04-20 11:00",
+        "end": "2015-04-21 09:00",
+        "hours": 23
+      }
+    },
+    {
+      "station": "Wanshouxigong",
+      "file": "PRSA_Data_Wanshouxigong_20130301-20170228.csv",
+      "columns": 18,
+      "rows": 35064,
+      "station_labels": {
+        "Wanshouxigong": 35064
+      },
+      "wind_directions": {
+        "E": 2807,
+        "ENE": 3080,
+        "ESE": 1772,
+        "N": 1176,
+        "NE": 3568,
+        "NNE": 1564,
+        "NNW": 1187,
+        "NW": 2552,
+        "S": 1506,
+        "SE": 1279,
+        "SSE": 1034,
+        "SSW": 2457,
+        "SW": 3428,
+        "W": 2464,
+        "WNW": 2565,
+        "WSW": 2546
+      },
+      "missing_na": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 696,
+        "PM10": 484,
+        "SO2": 669,
+        "NO2": 754,
+        "CO": 1297,
+        "O3": 1078,
+        "TEMP": 19,
+        "PRES": 19,
+        "DEWP": 19,
+        "RAIN": 19,
+        "wd": 79,
+        "WSPM": 13,
+        "station": 0
+      },
+      "missing_blank": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "wd": 0,
+        "WSPM": 0,
+        "station": 0
+      },
+      "invalid_numeric": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 0,
+        "PRES": 0,
+        "DEWP": 0,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "negative_values": {
+        "No": 0,
+        "year": 0,
+        "month": 0,
+        "day": 0,
+        "hour": 0,
+        "PM2.5": 0,
+        "PM10": 0,
+        "SO2": 0,
+        "NO2": 0,
+        "CO": 0,
+        "O3": 0,
+        "TEMP": 5072,
+        "PRES": 0,
+        "DEWP": 15264,
+        "RAIN": 0,
+        "WSPM": 0
+      },
+      "nonpositive_pressure": 0,
+      "rows_with_missing": 2296,
+      "duplicate_full_rows": 0,
+      "station_label_mismatches": 0,
+      "invalid_timestamp_rows": 0,
+      "out_of_period_rows": 0,
+      "out_of_order_rows": 0,
+      "unkeyable_rows": 0,
+      "first_valid_timestamp_in_file": "2013-03-01 00:00",
+      "last_valid_timestamp_in_file": "2017-02-28 23:00",
+      "pm25_maximum": {
+        "value": 999.0,
+        "timestamp": "2016-02-08 02:00",
+        "source_row_no": 25779
+      },
+      "pm25_zero": 0,
+      "paired_pm_rows": 34351,
+      "pm25_above_pm10": 1639,
+      "missing_by_column": {
+        "No": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "year": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "month": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "day": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "hour": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        },
+        "PM2.5": {
+          "missing_count": 696,
+          "missing_pct": 1.9849418206707734,
+          "na_count": 696,
+          "blank_count": 0
+        },
+        "PM10": {
+          "missing_count": 484,
+          "missing_pct": 1.380333105179101,
+          "na_count": 484,
+          "blank_count": 0
+        },
+        "SO2": {
+          "missing_count": 669,
+          "missing_pct": 1.907939767282683,
+          "na_count": 669,
+          "blank_count": 0
+        },
+        "NO2": {
+          "missing_count": 754,
+          "missing_pct": 2.1503536390600044,
+          "na_count": 754,
+          "blank_count": 0
+        },
+        "CO": {
+          "missing_count": 1297,
+          "missing_pct": 3.6989504905315993,
+          "na_count": 1297,
+          "blank_count": 0
+        },
+        "O3": {
+          "missing_count": 1078,
+          "missing_pct": 3.074378279717089,
+          "na_count": 1078,
+          "blank_count": 0
+        },
+        "TEMP": {
+          "missing_count": 19,
+          "missing_pct": 0.054186630161989505,
+          "na_count": 19,
+          "blank_count": 0
+        },
+        "PRES": {
+          "missing_count": 19,
+          "missing_pct": 0.054186630161989505,
+          "na_count": 19,
+          "blank_count": 0
+        },
+        "DEWP": {
+          "missing_count": 19,
+          "missing_pct": 0.054186630161989505,
+          "na_count": 19,
+          "blank_count": 0
+        },
+        "RAIN": {
+          "missing_count": 19,
+          "missing_pct": 0.054186630161989505,
+          "na_count": 19,
+          "blank_count": 0
+        },
+        "wd": {
+          "missing_count": 79,
+          "missing_pct": 0.22530230435774584,
+          "na_count": 79,
+          "blank_count": 0
+        },
+        "WSPM": {
+          "missing_count": 13,
+          "missing_pct": 0.03707506274241387,
+          "na_count": 13,
+          "blank_count": 0
+        },
+        "station": {
+          "missing_count": 0,
+          "missing_pct": 0.0,
+          "na_count": 0,
+          "blank_count": 0
+        }
+      },
+      "missing_cells": 5146,
+      "invalid_negative_measurements": 0,
+      "duplicate_station_hour_rows": 0,
+      "duplicate_station_hour_groups": 0,
+      "expected_hour_count": 35064,
+      "observed_expected_hours": 35064,
+      "missing_hour_count": 0,
+      "missing_hour_ranges": [],
+      "pm25_numeric_count": 34368,
+      "pm25_below_global_fence": 0,
+      "pm25_above_global_fence": 1875,
+      "pm25_missing_hour_runs": 242,
+      "pm25_missing_hour_runs_at_least_24h": 2,
+      "pm25_longest_missing_hour_run": {
+        "start": "2016-06-25 17:00",
+        "end": "2016-06-27 11:00",
+        "hours": 43
+      }
+    }
+  ],
+  "pm25_target": {
+    "missing_count": 8739,
+    "missing_pct": 2.0769164955509924,
+    "na_count": 8739,
+    "blank_count": 0,
+    "numeric_count": 412029,
+    "invalid_numeric_count": 0,
+    "negative_count": 0,
+    "zero_count": 0,
+    "maximum": {
+      "station": "Wanshouxigong",
+      "value": 999.0,
+      "timestamp": "2016-02-08 02:00",
+      "source_row_no": 25779
+    },
+    "longest_missing_run": {
+      "station": "Aotizhongxin",
+      "start": "2014-12-17 10:00",
+      "end": "2014-12-31 16:00",
+      "hours": 343
+    },
+    "missing_runs": 2837,
+    "missing_runs_at_least_24h": 42,
+    "paired_pm_rows": 411813,
+    "above_pm10_count": 21312,
+    "above_pm10_pct": 5.175164455711695,
+    "iqr_screen": {
+      "basis": "all finite measurements",
+      "count_screened": 412029,
+      "count_eligible": 412029,
+      "q1": 20.0,
+      "q3": 111.0,
+      "lower_fence": -116.5,
+      "upper_fence": 247.5,
+      "below_fence": 0,
+      "above_fence": 19142,
+      "outlier_pct": 4.645789495399596
+    }
+  },
+  "numerical_statistics": {
+    "No": {
+      "count": 420768,
+      "mean": 17532.5,
+      "std": 10122.116943468158,
+      "min": 1,
+      "q1": 8766.75,
+      "median": 17532.5,
+      "q3": 26298.25,
+      "p95": 33311.0,
+      "p99": 34714.0,
+      "max": 35064
+    },
+    "year": {
+      "count": 420768,
+      "mean": 2014.662559890486,
+      "std": 1.1771980439300977,
+      "min": 2013,
+      "q1": 2014.0,
+      "median": 2015.0,
+      "q3": 2016.0,
+      "p95": 2016.0,
+      "p99": 2017.0,
+      "max": 2017
+    },
+    "month": {
+      "count": 420768,
+      "mean": 6.522929500342231,
+      "std": 3.448707279844429,
+      "min": 1,
+      "q1": 4.0,
+      "median": 7.0,
+      "q3": 10.0,
+      "p95": 12.0,
+      "p99": 12.0,
+      "max": 12
+    },
+    "day": {
+      "count": 420768,
+      "mean": 15.729637234770705,
+      "std": 8.800102497804202,
+      "min": 1,
+      "q1": 8.0,
+      "median": 16.0,
+      "q3": 23.0,
+      "p95": 29.0,
+      "p99": 31.0,
+      "max": 31
+    },
+    "hour": {
+      "count": 420768,
+      "mean": 11.5,
+      "std": 6.922194778103466,
+      "min": 0,
+      "q1": 5.75,
+      "median": 11.5,
+      "q3": 17.25,
+      "p95": 22.0,
+      "p99": 23.0,
+      "max": 23
+    },
+    "PM2.5": {
+      "count": 412029,
+      "mean": 79.79342813248581,
+      "std": 80.82239126019611,
+      "min": 2.0,
+      "q1": 20.0,
+      "median": 55.0,
+      "q3": 111.0,
+      "p95": 242.0,
+      "p99": 370.0,
+      "max": 999.0
+    },
+    "PM10": {
+      "count": 414319,
+      "mean": 104.60261754831421,
+      "std": 91.77242556561536,
+      "min": 2.0,
+      "q1": 36.0,
+      "median": 82.0,
+      "q3": 145.0,
+      "p95": 279.0,
+      "p99": 422.0,
+      "max": 999.0
+    },
+    "SO2": {
+      "count": 411747,
+      "mean": 15.830834699949241,
+      "std": 21.650603112381216,
+      "min": 0.2856,
+      "q1": 3.0,
+      "median": 7.0,
+      "q3": 20.0,
+      "p95": 60.0,
+      "p99": 104.0,
+      "max": 500.0
+    },
+    "NO2": {
+      "count": 408652,
+      "mean": 50.63858559263138,
+      "std": 35.12791179929233,
+      "min": 1.0265,
+      "q1": 23.0,
+      "median": 43.0,
+      "q3": 71.0,
+      "p95": 117.0,
+      "p99": 157.0,
+      "max": 290.0
+    },
+    "CO": {
+      "count": 400067,
+      "mean": 1230.7664541189351,
+      "std": 1160.1827164041176,
+      "min": 100.0,
+      "q1": 500.0,
+      "median": 900.0,
+      "q3": 1500.0,
+      "p95": 3500.0,
+      "p99": 6000.0,
+      "max": 10000.0
+    },
+    "O3": {
+      "count": 407491,
+      "mean": 57.37227127961108,
+      "std": 56.66160739844318,
+      "min": 0.2142,
+      "q1": 11.0,
+      "median": 45.0,
+      "q3": 82.0,
+      "p95": 177.0,
+      "p99": 245.0,
+      "max": 1071.0
+    },
+    "TEMP": {
+      "count": 420370,
+      "mean": 13.538975833816359,
+      "std": 11.436139407923784,
+      "min": -19.9,
+      "q1": 3.1,
+      "median": 14.5,
+      "q3": 23.3,
+      "p95": 30.6,
+      "p99": 33.8,
+      "max": 41.6
+    },
+    "PRES": {
+      "count": 420375,
+      "mean": 1010.7469819844987,
+      "std": 10.474054749615195,
+      "min": 982.4,
+      "q1": 1002.3,
+      "median": 1010.4,
+      "q3": 1019.0,
+      "p95": 1027.9,
+      "p99": 1032.5,
+      "max": 1042.8
+    },
+    "DEWP": {
+      "count": 420365,
+      "mean": 2.4908220237174836,
+      "std": 13.793846872139357,
+      "min": -43.4,
+      "q1": -8.9,
+      "median": 3.1,
+      "q3": 15.1,
+      "p95": 22.1,
+      "p99": 24.5,
+      "max": 29.1
+    },
+    "RAIN": {
+      "count": 420378,
+      "mean": 0.06447578132062097,
+      "std": 0.821004146361817,
+      "min": 0.0,
+      "q1": 0.0,
+      "median": 0.0,
+      "q3": 0.0,
+      "p95": 0.0,
+      "p99": 1.4,
+      "max": 72.5
+    },
+    "WSPM": {
+      "count": 420450,
+      "mean": 1.729710548222143,
+      "std": 1.2463855654028804,
+      "min": 0.0,
+      "q1": 0.9,
+      "median": 1.4,
+      "q3": 2.2,
+      "p95": 4.3,
+      "p99": 6.1,
+      "max": 13.2
+    }
+  },
+  "measurement_outliers": {
+    "PM2.5": {
+      "basis": "all finite measurements",
+      "count_screened": 412029,
+      "count_eligible": 412029,
+      "q1": 20.0,
+      "q3": 111.0,
+      "lower_fence": -116.5,
+      "upper_fence": 247.5,
+      "below_fence": 0,
+      "above_fence": 19142,
+      "outlier_pct": 4.645789495399596
+    },
+    "PM10": {
+      "basis": "all finite measurements",
+      "count_screened": 414319,
+      "count_eligible": 414319,
+      "q1": 36.0,
+      "q3": 145.0,
+      "lower_fence": -127.5,
+      "upper_fence": 308.5,
+      "below_fence": 0,
+      "above_fence": 14658,
+      "outlier_pct": 3.5378536827903138
+    },
+    "SO2": {
+      "basis": "all finite measurements",
+      "count_screened": 411747,
+      "count_eligible": 411747,
+      "q1": 3.0,
+      "q3": 20.0,
+      "lower_fence": -22.5,
+      "upper_fence": 45.5,
+      "below_fence": 0,
+      "above_fence": 35566,
+      "outlier_pct": 8.637828569485631
+    },
+    "NO2": {
+      "basis": "all finite measurements",
+      "count_screened": 408652,
+      "count_eligible": 408652,
+      "q1": 23.0,
+      "q3": 71.0,
+      "lower_fence": -49.0,
+      "upper_fence": 143.0,
+      "below_fence": 0,
+      "above_fence": 7021,
+      "outlier_pct": 1.7180877617141235
+    },
+    "CO": {
+      "basis": "all finite measurements",
+      "count_screened": 400067,
+      "count_eligible": 400067,
+      "q1": 500.0,
+      "q3": 1500.0,
+      "lower_fence": -1000.0,
+      "upper_fence": 3000.0,
+      "below_fence": 0,
+      "above_fence": 28054,
+      "outlier_pct": 7.012325435489555
+    },
+    "O3": {
+      "basis": "all finite measurements",
+      "count_screened": 407491,
+      "count_eligible": 407491,
+      "q1": 11.0,
+      "q3": 82.0,
+      "lower_fence": -95.5,
+      "upper_fence": 188.5,
+      "below_fence": 0,
+      "above_fence": 16599,
+      "outlier_pct": 4.073464199209308
+    },
+    "TEMP": {
+      "basis": "all finite measurements",
+      "count_screened": 420370,
+      "count_eligible": 420370,
+      "q1": 3.1,
+      "q3": 23.3,
+      "lower_fence": -27.199999999999996,
+      "upper_fence": 53.599999999999994,
+      "below_fence": 0,
+      "above_fence": 0,
+      "outlier_pct": 0.0
+    },
+    "PRES": {
+      "basis": "all finite measurements",
+      "count_screened": 420375,
+      "count_eligible": 420375,
+      "q1": 1002.3,
+      "q3": 1019.0,
+      "lower_fence": 977.2499999999999,
+      "upper_fence": 1044.0500000000002,
+      "below_fence": 0,
+      "above_fence": 0,
+      "outlier_pct": 0.0
+    },
+    "DEWP": {
+      "basis": "all finite measurements",
+      "count_screened": 420365,
+      "count_eligible": 420365,
+      "q1": -8.9,
+      "q3": 15.1,
+      "lower_fence": -44.9,
+      "upper_fence": 51.1,
+      "below_fence": 0,
+      "above_fence": 0,
+      "outlier_pct": 0.0
+    },
+    "RAIN": {
+      "basis": "positive rainfall only",
+      "count_screened": 16520,
+      "count_eligible": 16520,
+      "q1": 0.2,
+      "q3": 1.4,
+      "lower_fence": -1.5999999999999999,
+      "upper_fence": 3.1999999999999997,
+      "below_fence": 0,
+      "above_fence": 1957,
+      "outlier_pct": 11.846246973365618
+    },
+    "WSPM": {
+      "basis": "all finite measurements",
+      "count_screened": 420450,
+      "count_eligible": 420450,
+      "q1": 0.9,
+      "q3": 2.2,
+      "lower_fence": -1.0500000000000003,
+      "upper_fence": 4.15,
+      "below_fence": 0,
+      "above_fence": 23079,
+      "outlier_pct": 5.489118801284338
+    }
+  }
+}

@@ -81,7 +81,9 @@ Görev dalları `develop` üzerinden açılır. Tüm PR'larda **base: develop** 
 
 ## Durum
 
-Veri hazırlama, model eğitimi ve arayüz geliştirmesi henüz eklenmemiştir.
+Veri denetimi, gözlem katmanı, EDA ve aday eksik değer doldurma yönteminin yeniden üretim adımları [veri ön işleme rehberinde](docs/preprocessing/README.md) yer alır.
+
+Gradient Boosting için eğitim, doğrulama ve sonuç dışa aktarma modülleri mevcuttur.
 
 ## Veri lisansı
 
