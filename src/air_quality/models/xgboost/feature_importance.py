@@ -49,20 +49,7 @@ def _ordered_importance(frame: pd.DataFrame, key: str) -> pd.DataFrame:
     return frame.sort_values(key, ascending=False, kind="stable", ignore_index=True)
 
 
-def compute_gain_importance(
-    estimator: XGBRegressor | Pipeline, *, feature_names: Sequence[str] | None = None
-) -> pd.DataFrame:
-    """Booster'ın gain değerlerini ve toplam içindeki paylarını sıralar.
-
-    Pipeline için isimler dönüştürülmüş özelliklere aittir. Booster isimleri
-    ve varsa ön işleyicinin get_feature_names_out() sırası karşılaştırılır.
-    İsimleri kaydedilmemiş modellerde feature_names, eğitimde Booster'a
-    ulaşan özelliklerin belgelenmiş sırasını vermelidir. Kullanılmayan
-    özelliklerin gain değeri sıfırdır. Eşitlikler eğitim sırasını korur.
-    Gain, nedensel etki veya fiziksel önem ölçüsü değildir.
-    """
-    _check_estimator(estimator)
-    model = estimator.steps[-1][1] if isinstance(estimator, Pipeline) else estimator
+def _booster_feature_names(estimator, model, feature_names) -> list[str]:
     booster = model.get_booster()
     count = booster.num_features()
     recorded = booster.feature_names
@@ -87,8 +74,27 @@ def compute_gain_importance(
     names = candidates[0]
     if any(candidate != names for candidate in candidates[1:]):
         raise ValueError("Özellik isimleri veya sırası Booster girdisiyle uyuşmuyor.")
+    return names
 
-    keys = recorded if recorded is not None else [f"f{i}" for i in range(count)]
+
+def compute_gain_importance(
+    estimator: XGBRegressor | Pipeline, *, feature_names: Sequence[str] | None = None
+) -> pd.DataFrame:
+    """Booster'ın gain değerlerini ve toplam içindeki paylarını sıralar.
+
+    Pipeline için isimler dönüştürülmüş özelliklere aittir. Booster isimleri
+    ve varsa ön işleyicinin get_feature_names_out() sırası karşılaştırılır.
+    İsimleri kaydedilmemiş modellerde feature_names, eğitimde Booster'a
+    ulaşan özelliklerin belgelenmiş sırasını vermelidir. Kullanılmayan
+    özelliklerin gain değeri sıfırdır. Eşitlikler eğitim sırasını korur.
+    Gain, nedensel etki veya fiziksel önem ölçüsü değildir.
+    """
+    _check_estimator(estimator)
+    model = estimator.steps[-1][1] if isinstance(estimator, Pipeline) else estimator
+    names = _booster_feature_names(estimator, model, feature_names)
+    booster = model.get_booster()
+
+    keys = booster.feature_names or [f"f{i}" for i in range(len(names))]
     scores = booster.get_score(importance_type="gain")
     if scores.keys() - set(keys):
         raise ValueError("Booster gain anahtarları model özellikleriyle eşleşmiyor.")
