@@ -17,7 +17,10 @@ from .rolling_evaluation import _evaluation_split
 
 
 _PM25_UNIT = "PM2.5 (µg/m³)"
-_GRAPH_TYPES = ("actual_vs_predicted", "timeseries", "residuals", "confusion_matrix")
+_GRAPH_TYPES = (
+    "actual_vs_predicted", "timeseries", "residuals", "confusion_matrix",
+    "feature_importance", "permutation_importance",
+)
 
 
 def _new_figure() -> Figure:
