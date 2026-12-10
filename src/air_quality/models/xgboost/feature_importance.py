@@ -7,16 +7,15 @@ import numpy as np
 import pandas as pd
 from matplotlib.figure import Figure
 from sklearn.inspection import permutation_importance
-from sklearn.metrics import get_scorer
 from sklearn.pipeline import Pipeline
 from xgboost import XGBRegressor
 
 from .evaluation import _numeric_vector
 from .exports import _check_estimator
+from .prediction_policy import PredictionPolicy, make_rmse_scorer
 from .visualization import _new_figure
 
 
-_SCORING = "neg_root_mean_squared_error"
 _METADATA_COLUMNS = {"datetime", "timestamp", "split", "target_observed", "No"}
 
 
@@ -30,6 +29,7 @@ class PermutationImportanceResult(NamedTuple):
     random_state: int
     n_repeats: int
     split: str
+    prediction_policy: PredictionPolicy = "raw"
 
 
 def _feature_names(names, count: int, source: str) -> list[str]:
@@ -117,6 +117,7 @@ def compute_permutation_importance(
     random_state: int = 42,
     n_jobs: int = 1,
     sample_size: int | None = None,
+    prediction_policy: PredictionPolicy = "raw",
 ) -> PermutationImportanceResult:
     """Fit edilmiş tahmin hattının giriş özellikleri için RMSE artışını hesaplar.
 
@@ -128,12 +129,14 @@ def compute_permutation_importance(
     girdileri tanımlar, Booster'ın dönüştürülmüş özelliklerini tanımlamaz.
 
     sample_size verilirse sabit tohumla tekrarsız satır örneklemesi yapılır.
-    Başlangıç RMSE ve permütasyon skorları aynı satırlardan hesaplanır.
+    Başlangıç RMSE ve permütasyon skorları aynı satırlarda ve aynı tahmin
+    politikasıyla hesaplanır. Varsayılan politika ham tahminleri kullanır.
     Bağımsız satır karıştırma zaman bağımlılığını ve ilişkili özelliklerin
     yapısını bozabilir. Sonuçlar nedensel katkı ölçümü değildir.
     """
     if split != "validation":
         raise ValueError("Bu aşamada permütasyon önemi yalnızca validation için hesaplanır.")
+    scorer = make_rmse_scorer(prediction_policy)
     _check_estimator(estimator)
     target = _numeric_vector(y, "y")
     features = X if isinstance(X, pd.DataFrame) else np.asarray(X)
@@ -172,9 +175,9 @@ def compute_permutation_importance(
             features = features.iloc[rows] if isinstance(features, pd.DataFrame) else features[rows]
             target = target[rows]
             sampling = "random_without_replacement"
-    baseline_rmse = -float(get_scorer(_SCORING)(estimator, features, target))
+    baseline_rmse = -float(scorer(estimator, features, target))
     result = permutation_importance(
-        estimator, features, target, scoring=_SCORING,
+        estimator, features, target, scoring=scorer,
         n_repeats=n_repeats, random_state=random_state, n_jobs=n_jobs,
     )
     importance = _ordered_importance(pd.DataFrame({
@@ -183,7 +186,8 @@ def compute_permutation_importance(
         "importance_std": result.importances_std,
     }), "importance_mean")
     return PermutationImportanceResult(
-        importance, baseline_rmse, len(target), sampling, random_state, n_repeats, split
+        importance, baseline_rmse, len(target), sampling, random_state, n_repeats, split,
+        prediction_policy,
     )
 
 

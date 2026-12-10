@@ -11,6 +11,7 @@ from sklearn.utils.validation import check_consistent_length
 
 from .cv import build_time_series_cv
 from .model import build_model
+from .prediction_policy import PredictionPolicy, make_rmse_scorer
 
 
 DEFAULT_PARAM_DISTRIBUTIONS = {
@@ -47,6 +48,7 @@ def optimize_hyperparameters(
     n_jobs: int = 1,
     verbose: int = 0,
     time_column: str = "datetime",
+    prediction_policy: PredictionPolicy = "raw",
 ) -> OptimizationResult:
     """Dış eğitim bölümünde RMSE ile model seçer ve en iyi modeli yeniden eğitir.
 
@@ -64,7 +66,14 @@ def optimize_hyperparameters(
     arama paralelliğini ayarlar, XGBoost tek iş parçacığı kullanır.
     Sonuçtaki `search` nesnesi `best_params_`, `cv_results_` ve dış eğitim
     verisinin tamamıyla fit edilmiş `best_estimator_` alanlarını sunar.
+    Varsayılan skor ham RMSE'dir. Ortak gerçek veri sözleşmesi uygulanırken
+    `prediction_policy="clip_zero"` açıkça seçilmelidir. Bu ayar yalnızca
+    katların skorunu ve model seçimini etkiler; predict ham değer döndürür.
     """
+    scoring = (
+        "neg_root_mean_squared_error"
+        if prediction_policy == "raw" else make_rmse_scorer(prediction_policy)
+    )
     check_consistent_length(X_train, y_train, metadata)
     cv = build_time_series_cv(
         metadata, train_manifest, n_splits=n_splits, time_column=time_column
@@ -87,7 +96,7 @@ def optimize_hyperparameters(
     search = RandomizedSearchCV(
         estimator=estimator,
         param_distributions=space,
-        scoring="neg_root_mean_squared_error",
+        scoring=scoring,
         n_iter=n_iter,
         n_jobs=n_jobs,
         cv=cv,
