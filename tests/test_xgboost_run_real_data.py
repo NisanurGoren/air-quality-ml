@@ -12,11 +12,13 @@ from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
+from scipy.stats import randint
 from sklearn.preprocessing import StandardScaler
 
 from air_quality.models.xgboost.data_integration import DATA_VERSION, LoadedSplit
 from air_quality.models.xgboost.exports import save_evaluation_outputs
 from air_quality.models.xgboost.model import build_model
+from air_quality.models.xgboost.optimization import DEFAULT_PARAM_DISTRIBUTIONS
 from air_quality.models.xgboost.run_real_data import main, run_training
 
 
@@ -152,7 +154,10 @@ class XGBoostRealDataRunnerTests(unittest.TestCase):
         result = run_training(
             "S1", "tune", preprocessor=StandardScaler(), preprocessing_version="synthetic-v1",
             run_id="xgboost_S1_synthetic_tune", artifacts_dir=self.artifacts, output_dir=self.results,
-            param_distributions={"n_estimators": [2, 3]}, n_iter=2, n_splits=2,
+            param_distributions={
+                "n_estimators": [2, 3], "max_depth": np.array([2]), "learning_rate": (0.1,),
+            },
+            n_iter=2, n_splits=2,
         )
         folder = self.artifacts / "xgboost_S1_synthetic_tune"
         table = pd.read_csv(folder / "cv_results.csv")
@@ -160,10 +165,58 @@ class XGBoostRealDataRunnerTests(unittest.TestCase):
         self.assertEqual(len(table), 2)
         self.assertAlmostEqual(-table["mean_test_score"].max(), result.best_cv_rmse)
         self.assertEqual(metadata["best_params"], result.best_params)
+        self.assertEqual(metadata["search_settings"]["param_distributions"], {
+            "n_estimators": [2, 3], "max_depth": [2], "learning_rate": [0.1],
+        })
         self.assertEqual(metadata["training_seconds"], result.training_seconds)
         self.assertEqual(metadata["optimization_seconds"], result.optimization_seconds)
         self.assertTrue(metadata["optimization_includes_refit"])
         self.assertGreaterEqual(result.optimization_seconds, result.training_seconds)
+
+    def test_distribution_is_rejected_before_loading_data_or_fitting(self):
+        with patch.object(StandardScaler, "fit") as fit, self.assertRaisesRegex(
+            ValueError, "max_depth.*list.*tuple"
+        ):
+            run_training(
+                "S1", "tune", preprocessor=StandardScaler(), preprocessing_version="synthetic-v1",
+                run_id="xgboost_S1_invalid", artifacts_dir=self.artifacts, output_dir=self.results,
+                param_distributions={"max_depth": randint(3, 9)}, n_iter=1, n_splits=2,
+            )
+        self.loader.assert_not_called()
+        fit.assert_not_called()
+
+    def test_invalid_search_spaces_are_rejected_before_loading_data_or_fitting(self):
+        for space, message in (
+            ({}, "boş olmayan"),
+            ({"max_depth": []}, "boş"),
+            ({"max_depth": "234"}, "list"),
+            ({"max_depth": np.array(2)}, "tek boyutlu"),
+            ({"max_depth": np.array([[2, 3]])}, "tek boyutlu"),
+            ({"max_depth": [object()]}, "JSON"),
+            ({1: [2]}, "adları metin"),
+            ({"unknown": [2]}, "Bilinmeyen"),
+            ({"n_jobs": [2]}, "değiştirilemez"),
+        ):
+            with self.subTest(space=space), patch.object(StandardScaler, "fit") as fit:
+                with self.assertRaisesRegex(ValueError, message):
+                    run_training(
+                        "S1", "tune", preprocessor=StandardScaler(), preprocessing_version="synthetic-v1",
+                        run_id="xgboost_S1_invalid", artifacts_dir=self.artifacts, output_dir=self.results,
+                        param_distributions=space,
+                    )
+                self.loader.assert_not_called()
+                fit.assert_not_called()
+
+    def test_default_search_space_is_saved(self):
+        run_id = "xgboost_S1_default_search"
+        run_training(
+            "S1", "tune", preprocessor=StandardScaler(), preprocessing_version="synthetic-v1",
+            run_id=run_id, artifacts_dir=self.artifacts, output_dir=self.results, n_iter=1, n_splits=2,
+        )
+        metadata = json.loads((self.artifacts / run_id / "metadata.json").read_text("utf-8"))
+        self.assertEqual(metadata["experiment"]["search_settings"]["param_distributions"], {
+            name: list(values) for name, values in DEFAULT_PARAM_DISTRIBUTIONS.items()
+        })
 
     def test_existing_output_and_bad_contract_stop_before_fit(self):
         existing = self.results / "predictions" / "xgboost_S1_synthetic_validation_raw.csv"

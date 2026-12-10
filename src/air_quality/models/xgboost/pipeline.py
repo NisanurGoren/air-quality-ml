@@ -13,7 +13,7 @@ from .cv import _read_hours
 from .data_integration import LoadedSplit
 from .evaluation import _station_hours, evaluate_regression
 from .exports import _check_estimator
-from .feature_importance import _feature_names
+from .feature_importance import _booster_feature_names, _feature_name_getter
 from .model import build_model
 from .optimization import optimize_hyperparameters
 from .prediction_policy import PredictionPolicy, apply_prediction_policy
@@ -54,6 +54,7 @@ def _clone_preprocessor(preprocessor):
         raise ValueError("Ön işleyici sklearn.clone ile klonlanabilmeli.") from error
     if cloned is preprocessor:
         raise ValueError("sklearn.clone bağımsız bir ön işleyici döndürmeli.")
+    _feature_name_getter(cloned)
     return cloned
 
 
@@ -109,7 +110,7 @@ def validate_split_pair(train: LoadedSplit, validation: LoadedSplit) -> None:
 def get_transformed_feature_names(pipeline: Pipeline, X: pd.DataFrame) -> tuple[str, ...]:
     """Fit edilmiş ön işleyicinin bildirdiği Booster sütun sırasını doğrular.
 
-    Ön işleyici gerçek çıktı sırasını get_feature_names_out() ile bildirmeli,
+    Ön işleyici gerçek çıktı sırasını get_feature_names_out(input_features=None) ile bildirmeli,
     import edilebilir olmalı ve yeni bir süreçte joblib ile yüklenebilmelidir.
     Adlardan başka bir sıra çıkarımı yapılmaz. DataFrame çıktısında gerçek
     sütun adları da doğrulanır. Dizi çıktısında sırayı ön işleyici beyan eder.
@@ -118,20 +119,15 @@ def get_transformed_feature_names(pipeline: Pipeline, X: pd.DataFrame) -> tuple[
         raise TypeError("XGBoost preprocessor/model Pipeline'ı gerekli.")
     _check_estimator(pipeline)
     preprocessor = pipeline.named_steps["preprocessor"]
-    getter = getattr(preprocessor, "get_feature_names_out", None)
-    if not callable(getter):
-        raise ValueError("Ön işleyici get_feature_names_out() sağlamalı.")
     if X.empty:
         raise ValueError("Özellik adlarını doğrulamak için en az bir girdi satırı gerekli.")
-    booster = pipeline.named_steps["model"].get_booster()
-    names = _feature_names(getter(), booster.num_features(), "Dönüştürülmüş")
+    names = _booster_feature_names(
+        pipeline, pipeline.named_steps["model"], None, input_features=tuple(X.columns)
+    )
     transformed = preprocessor.transform(X.iloc[:1])
     if getattr(transformed, "shape", None) != (1, len(names)):
         raise ValueError("Dönüştürülmüş sütun sayısı özellik adlarıyla uyuşmuyor.")
-    if (
-        isinstance(transformed, pd.DataFrame) and list(transformed.columns) != names
-        or booster.feature_names is not None and booster.feature_names != names
-    ):
+    if isinstance(transformed, pd.DataFrame) and list(transformed.columns) != names:
         raise ValueError("Dönüştürülmüş özellik isimleri gerçek sütun sırasıyla uyuşmuyor.")
     return tuple(names)
 
@@ -145,6 +141,8 @@ def _evaluate_pipeline(
     cv_results: Mapping | None = None,
 ) -> PipelineResult:
     names = get_transformed_feature_names(pipeline, train.X)
+    # Bazı ön işleyiciler feature_names_in_ alanını saklamaz.
+    pipeline._raw_feature_names = train.feature_names
     start = perf_counter()
     predictions = pipeline.predict(validation.X)
     prediction_seconds = perf_counter() - start

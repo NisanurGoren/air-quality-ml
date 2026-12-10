@@ -1,6 +1,7 @@
 """XGBoost gain ve doğrulama verisinde permütasyon önemi."""
 
 from collections.abc import Mapping, Sequence, Set
+from inspect import signature
 from typing import NamedTuple
 
 import numpy as np
@@ -49,14 +50,36 @@ def _ordered_importance(frame: pd.DataFrame, key: str) -> pd.DataFrame:
     return frame.sort_values(key, ascending=False, kind="stable", ignore_index=True)
 
 
-def _booster_feature_names(estimator, model, feature_names) -> list[str]:
+def _feature_name_getter(preprocessor):
+    getter = getattr(preprocessor, "get_feature_names_out", None)
+    if not callable(getter):
+        raise ValueError("Ön işleyici get_feature_names_out(input_features=None) sağlamalı.")
+    try:
+        method_signature = signature(getter)
+        method_signature.bind()
+        method_signature.bind(None)
+    except (TypeError, ValueError) as error:
+        raise TypeError(
+            "Ön işleyici get_feature_names_out(input_features=None) çağrısını desteklemeli."
+        ) from error
+    return getter
+
+
+def _booster_feature_names(estimator, model, feature_names, *, input_features=None) -> list[str]:
     booster = model.get_booster()
     count = booster.num_features()
     recorded = booster.feature_names
     candidates = []
     if recorded is not None:
         candidates.append(_feature_names(recorded, count, "Booster"))
-    if (
+    if isinstance(estimator, Pipeline) and tuple(estimator.named_steps) == ("preprocessor", "model"):
+        getter = _feature_name_getter(estimator.named_steps["preprocessor"])
+        if input_features is None:
+            input_features = getattr(estimator, "_raw_feature_names", None)
+        if input_features is None:
+            input_features = getattr(estimator, "feature_names_in_", None)
+        candidates.append(_feature_names(getter(input_features), count, "Dönüştürülmüş"))
+    elif (
         isinstance(estimator, Pipeline) and len(estimator.steps) > 1
         and getattr(estimator, "feature_names_in_", None) is not None
     ):
@@ -73,7 +96,7 @@ def _booster_feature_names(estimator, model, feature_names) -> list[str]:
         raise ValueError("Booster özellik isimleri bilinmiyor. Eğitim sırasındaki adları verin.")
     names = candidates[0]
     if any(candidate != names for candidate in candidates[1:]):
-        raise ValueError("Özellik isimleri veya sırası Booster girdisiyle uyuşmuyor.")
+        raise ValueError("Özellik isimleri veya sırası Booster girdi sırasıyla uyuşmuyor.")
     return names
 
 

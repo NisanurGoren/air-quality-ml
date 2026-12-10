@@ -34,6 +34,14 @@ class OptimizationResult(NamedTuple):
     optimization_seconds: float
 
 
+def _validate_parameter_names(space, model) -> None:
+    if "n_jobs" in space:
+        raise ValueError("XGBoost n_jobs arama uzayında değiştirilemez.")
+    unknown = space.keys() - model.get_params().keys()
+    if unknown:
+        raise ValueError(f"Bilinmeyen XGBoost parametreleri: {', '.join(sorted(unknown))}")
+
+
 def optimize_hyperparameters(
     X_train,
     y_train,
@@ -82,11 +90,7 @@ def optimize_hyperparameters(
     space = dict(
         DEFAULT_PARAM_DISTRIBUTIONS if param_distributions is None else param_distributions
     )
-    if "n_jobs" in space:
-        raise ValueError("XGBoost n_jobs arama uzayında değiştirilemez.")
-    unknown = space.keys() - model.get_params().keys()
-    if unknown:
-        raise ValueError(f"Bilinmeyen XGBoost parametreleri: {', '.join(sorted(unknown))}")
+    _validate_parameter_names(space, model)
 
     estimator = model
     if preprocessor is not None:

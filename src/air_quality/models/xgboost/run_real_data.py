@@ -18,12 +18,14 @@ from .evaluation import evaluate_air_quality
 from .exports import (
     _ensure_new,
     _evaluation_paths,
+    _json_text,
     _publish,
     _validate_run,
     save_evaluation_outputs,
     save_model_artifact,
 )
-from .optimization import DEFAULT_PARAM_DISTRIBUTIONS
+from .model import build_model
+from .optimization import DEFAULT_PARAM_DISTRIBUTIONS, _validate_parameter_names
 from .pipeline import PipelineResult, train_baseline_pipeline, tune_pipeline, validate_split_pair
 
 
@@ -71,6 +73,34 @@ def _parameter_values(value):
     return value
 
 
+def _validate_search_space(param_distributions: Mapping | None) -> tuple[dict, dict]:
+    source = DEFAULT_PARAM_DISTRIBUTIONS if param_distributions is None else param_distributions
+    if not isinstance(source, Mapping) or not source:
+        raise ValueError("Arama uzayı boş olmayan bir parametre eşlemesi olmalı.")
+    if not all(isinstance(name, str) for name in source):
+        raise ValueError("Arama uzayındaki parametre adları metin olmalı.")
+    _validate_parameter_names(source, build_model())
+
+    space, metadata = {}, {}
+    for name, candidates in source.items():
+        if not isinstance(candidates, (list, tuple, np.ndarray)) or (
+            isinstance(candidates, np.ndarray) and candidates.ndim != 1
+        ):
+            raise ValueError(
+                f"{name}: adaylar list, tuple veya tek boyutlu NumPy array olmalı; "
+                "olasılık dağılımları desteklenmez."
+            )
+        if len(candidates) == 0:
+            raise ValueError(f"{name}: aday dizisi boş olamaz.")
+        space[name] = list(candidates)
+        try:
+            metadata[name] = _parameter_values(space[name])
+            _json_text({name: metadata[name]})
+        except (TypeError, ValueError, OverflowError, RecursionError) as error:
+            raise ValueError(f"{name}: aday değerleri JSON ile kaydedilebilmeli.") from error
+    return space, metadata
+
+
 def _validate_options(n_iter, n_splits, random_state, n_jobs, verbose):
     if n_iter < 1 or n_splits < 2 or not 0 <= random_state <= 2**32 - 1 or n_jobs == 0 or verbose < 0:
         raise ValueError("n_iter ≥ 1, n_splits ≥ 2, seed 0–2³²−1, n_jobs ≠ 0 ve verbose ≥ 0 olmalı.")
@@ -97,6 +127,8 @@ def run_training(
     """Açıkça verilen ön işleyiciyle baseline veya tuning deneyini çalıştırır.
 
     Yalnızca train/validation yüklenir. n_jobs CV arama paralelliğidir.
+    Tune modu JSON ile kaydedilebilen, boş olmayan list, tuple veya tek
+    boyutlu NumPy dizilerini kabul eder. Dağılımlar bu akışta desteklenmez.
     Sınıf dönüşümü mevcut XGBoost kuralını izler. 24 saatlik değerlendirme
     ortak kapsama kararı verilene kadar ertelenir.
     """
@@ -112,6 +144,8 @@ def run_training(
         raise ValueError("model_params baseline, param_distributions tune moduna aittir.")
     _validate_options(n_iter, n_splits, random_state, n_jobs, verbose)
     _validate_run(run_id, scenario)
+    if mode == "tune":
+        search_space, search_metadata = _validate_search_space(param_distributions)
     artifact_root, output_root = Path(artifacts_dir), Path(output_dir)
     run_dir = artifact_root / run_id
     for folder in (artifact_root, output_root, run_dir, output_root / "metrics", output_root / "predictions"):
@@ -134,7 +168,7 @@ def run_training(
         )
     else:
         result = tune_pipeline(
-            train, validation, preprocessor, param_distributions=param_distributions,
+            train, validation, preprocessor, param_distributions=search_space,
             n_iter=n_iter, n_splits=n_splits, random_state=random_state, n_jobs=n_jobs, verbose=verbose,
         )
 
@@ -166,9 +200,7 @@ def run_training(
         "random_state": random_state,
         "search_settings": {
             "n_iter": n_iter, "n_jobs": n_jobs, "verbose": verbose, "scoring": "clip_zero_rmse",
-            "param_distributions": _parameter_values(
-                DEFAULT_PARAM_DISTRIBUTIONS if param_distributions is None else param_distributions
-            ),
+            "param_distributions": search_metadata,
         } if mode == "tune" else None,
         "best_params": _parameter_values(result.best_params),
         "input_sha256": {"train": train.source_sha256, "validation": validation.source_sha256},

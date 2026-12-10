@@ -13,6 +13,7 @@ from sklearn.preprocessing import StandardScaler
 
 from air_quality.models.xgboost.data_integration import DATA_VERSION, LoadedSplit
 from air_quality.models.xgboost.exports import load_model_artifact, save_model_artifact
+from air_quality.models.xgboost.feature_importance import compute_gain_importance
 from air_quality.models.xgboost.model import build_model
 from air_quality.models.xgboost.pipeline import (
     build_pipeline,
@@ -21,6 +22,7 @@ from air_quality.models.xgboost.pipeline import (
     tune_pipeline,
     validate_split_pair,
 )
+from air_quality.models.xgboost.shap_analysis import compute_shap_analysis
 
 
 class RecordingPreprocessor(TransformerMixin, BaseEstimator):
@@ -39,13 +41,24 @@ class RecordingPreprocessor(TransformerMixin, BaseEstimator):
             "aux": X["aux"].isin(self.categories_).astype(int),
         })
 
-    def get_feature_names_out(self):
+    def get_feature_names_out(self, input_features=None):
+        if input_features is not None and tuple(input_features) != ("value", "aux"):
+            raise ValueError("Unexpected input feature order")
         return self.output_names
 
 
 class BrokenClone(RecordingPreprocessor):
     def __init__(self, output_names=("value", "aux")):
         self.output_names = list(output_names)
+
+
+class NoArgumentNames(RecordingPreprocessor):
+    def fit(self, X, y=None):
+        self.feature_names_in_ = np.asarray(X.columns)
+        return super().fit(X, y)
+
+    def get_feature_names_out(self):
+        return self.output_names
 
 
 class MissingNames(StandardScaler):
@@ -87,6 +100,45 @@ class XGBoostPipelineTests(unittest.TestCase):
         self.assertEqual(params["n_estimators"], 4)
         self.assertEqual(params["objective"], expected["objective"])
         self.assertEqual(params["random_state"], expected["random_state"])
+
+    def test_no_argument_feature_getter_is_rejected_before_fit(self):
+        for train_pipeline, options in (
+            (train_baseline_pipeline, {"model_params": {"n_estimators": 1}}),
+            (tune_pipeline, {"param_distributions": {"n_estimators": [1]}, "n_iter": 1}),
+        ):
+            with self.subTest(train_pipeline=train_pipeline.__name__), self.assertRaisesRegex(
+                TypeError, "get_feature_names_out.*input_features"
+            ):
+                train_pipeline(self.train, self.validation, NoArgumentNames(), **options)
+            self.assertEqual(self.fit_calls, [])
+
+    def test_pipeline_gain_and_shap_use_same_names_and_raw_order_without_refit(self):
+        result = train_baseline_pipeline(
+            self.train, self.validation, RecordingPreprocessor(), model_params={"n_estimators": 2},
+        )
+        transformer = result.pipeline.named_steps["preprocessor"]
+        self.assertEqual(result.transformed_feature_names, ("value", "aux"))
+        with patch.object(
+            transformer, "get_feature_names_out", wraps=transformer.get_feature_names_out,
+        ) as getter:
+            gain = compute_gain_importance(result.pipeline)
+            shap = compute_shap_analysis(result.pipeline, self.validation.X, sample_size=2)
+        self.assertCountEqual(gain["feature"], result.transformed_feature_names)
+        self.assertEqual(shap.feature_names, result.transformed_feature_names)
+        self.assertEqual(len(getter.call_args_list), 2)
+        for call in getter.call_args_list:
+            self.assertEqual(tuple(call.args[0]), self.train.feature_names)
+        self.assertEqual(len(self.fit_calls), 1)
+
+    def test_actual_transformed_dataframe_order_is_checked(self):
+        result = train_baseline_pipeline(
+            self.train, self.validation, RecordingPreprocessor(), model_params={"n_estimators": 1},
+        )
+        transformer = result.pipeline.named_steps["preprocessor"]
+        reordered = transformer.transform(self.train.X.iloc[:1])[["aux", "value"]]
+        with patch.object(transformer, "transform", return_value=reordered):
+            with self.assertRaisesRegex(ValueError, "sırasıyla"):
+                get_transformed_feature_names(result.pipeline, self.train.X)
 
     def test_missing_invalid_and_uncloneable_preprocessors_are_rejected(self):
         for preprocessor, error in ((None, ValueError), (object(), TypeError), (BrokenClone(), ValueError)):
