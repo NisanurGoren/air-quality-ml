@@ -40,6 +40,7 @@ class PipelineResult:
     optimization_seconds: float | None = None
     best_cv_rmse: float | None = None
     best_params: dict | None = None
+    cv_results: Mapping | None = None
 
 
 def _clone_preprocessor(preprocessor):
@@ -141,6 +142,7 @@ def _evaluate_pipeline(
     optimization_seconds: float | None = None,
     best_cv_rmse: float | None = None,
     best_params: dict | None = None,
+    cv_results: Mapping | None = None,
 ) -> PipelineResult:
     names = get_transformed_feature_names(pipeline, train.X)
     start = perf_counter()
@@ -150,7 +152,8 @@ def _evaluate_pipeline(
     return PipelineResult(
         pipeline, train.scenario, train.data_version, validation.prediction_policy,
         predictions, evaluation_predictions, evaluate_regression(validation.y, evaluation_predictions),
-        names, training_seconds, prediction_seconds, optimization_seconds, best_cv_rmse, best_params,
+        names, training_seconds, prediction_seconds, optimization_seconds, best_cv_rmse,
+        best_params, cv_results,
     )
 
 
@@ -195,5 +198,5 @@ def tune_pipeline(
     return _evaluate_pipeline(
         search.best_estimator_, train, validation, search.refit_time_,
         optimization_seconds=result.optimization_seconds, best_cv_rmse=result.best_cv_rmse,
-        best_params=dict(search.best_params_),
+        best_params=dict(search.best_params_), cv_results=search.cv_results_,
     )
