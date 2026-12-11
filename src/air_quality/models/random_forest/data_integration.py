@@ -1,0 +1,166 @@
+"""S1/S2 data loading integration for Random Forest."""
+
+from __future__ import annotations
+
+import hashlib
+import inspect
+import json
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.base import clone
+
+from air_quality.features.fold_preprocessor import FoldPreprocessor
+from air_quality.models.gradient_boosting.data_integration import load_split as _gradient_load_split
+from air_quality.models.random_forest.cv import hourly_time_splits
+from air_quality.models.random_forest.training import _validate_target
+
+
+DATA_VERSION = "air_quality_s1_s2_v5_unimputed_pretransform_contract"
+PREPROCESSOR_MODULE = "air_quality.features.fold_preprocessor"
+
+
+@dataclass(frozen=True)
+class RandomForestDataBundle:
+    X: pd.DataFrame
+    y: np.ndarray
+    keys: pd.DataFrame
+    manifest: dict
+    timestamps: pd.DatetimeIndex
+    preprocessor: FoldPreprocessor
+
+
+def feature_order_hash(feature_list) -> str:
+    features = list(feature_list)
+    payload = json.dumps(features, ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+def load_split(directory, scenario: str, split: str):
+    """Load and validate one train or validation contract split."""
+    if split not in ("train", "validation"):
+        raise ValueError("Yalnızca train/validation bölmeleri açılabilir.")
+    if scenario not in ("S1", "S2"):
+        raise ValueError("Yalnızca S1/S2 senaryoları desteklenir.")
+
+    X, y_array, keys, contract = _gradient_load_split(directory, scenario, split)
+    target = _validate_target(y_array, "y", min_samples=1)
+
+    forbidden = {"PM2.5", "target_observed", "quality_flags"}
+    present = forbidden.intersection(X.columns)
+    if present:
+        raise ValueError(
+            "Aynı saatlik hedef veya kalite girdileri model özelliklerinde bulunamaz: "
+            + ", ".join(sorted(present))
+        )
+
+    root = Path(directory)
+    if split == "train":
+        val_keys = pd.read_parquet(root / "keys_val.parquet")
+        train_max = keys["datetime"].max()
+        val_min = val_keys["datetime"].min()
+        if pd.Timestamp(train_max) >= pd.Timestamp(val_min):
+            raise ValueError("Train ve validation dönemleri kronolojik olarak ayrılmalı.")
+    else:
+        train_keys = pd.read_parquet(root / "keys_train.parquet")
+        train_max = pd.to_datetime(train_keys["datetime"]).max()
+        val_min = keys["datetime"].min()
+        if pd.Timestamp(train_max) >= pd.Timestamp(val_min):
+            raise ValueError("Train ve validation dönemleri kronolojik olarak ayrılmalı.")
+
+    if scenario == "S2":
+        pm25_lag_columns = [
+            column for column in contract["s2_pretransform_feature_order"]
+            if column.startswith("PM2.5_lag_") or column.startswith("PM2.5_roll_")
+            or column == "PM2.5_diff_1_2"
+        ]
+        missing = [column for column in pm25_lag_columns if column not in X.columns]
+        if missing:
+            raise ValueError("Manifestteki S2 geçmiş PM2.5 özellikleri eksik.")
+
+    manifest_features = list(contract[f"{scenario.lower()}_pretransform_feature_order"])
+    if X.columns.tolist() != manifest_features:
+        raise ValueError("Özellik sırası sözleşmeyle uyuşmuyor.")
+    if feature_order_hash(manifest_features) != contract[
+        f"{scenario.lower()}_feature_order_sha256"
+    ]:
+        raise ValueError("Özellik sırası hash değeri uyuşmuyor.")
+
+    return X, target, keys, contract
+
+
+def load_random_forest_data(directory, scenario: str, split: str):
+    """Convenience API returning the four contract objects and preprocessor."""
+    X, y, keys, contract = load_split(directory, scenario, split)
+    preprocessor = build_preprocessor(scenario, contract)
+    timestamps = pd.DatetimeIndex(keys["datetime"])
+    return RandomForestDataBundle(
+        X=X,
+        y=y,
+        keys=keys,
+        manifest=contract,
+        timestamps=timestamps,
+        preprocessor=preprocessor,
+    )
+
+
+def build_preprocessor(scenario: str, manifest: dict) -> FoldPreprocessor:
+    if scenario not in ("S1", "S2"):
+        raise ValueError("Yalnızca S1/S2 senaryoları desteklenir.")
+    if manifest.get("data_version") != DATA_VERSION:
+        raise ValueError("Beklenmeyen veri sürümü.")
+    prefix = scenario.lower()
+    features = manifest.get(f"{prefix}_pretransform_feature_order")
+    feature_count = manifest.get(f"{prefix}_pretransform_feature_count")
+    expected_hash = manifest.get(f"{prefix}_feature_order_sha256")
+    if not isinstance(features, list) or not features or not all(
+        isinstance(feature, str) and feature for feature in features
+    ):
+        raise ValueError("Manifestte geçerli özellik sırası bulunmalı.")
+    if len(set(features)) != len(features):
+        raise ValueError("Manifest özellik adları benzersiz olmalı.")
+    if feature_count != len(features):
+        raise ValueError("Manifest özellik sayısı özellik sırasıyla uyuşmuyor.")
+    if feature_order_hash(features) != expected_hash:
+        raise ValueError("Özellik sırası hash değeri uyuşmuyor.")
+    preprocessor = FoldPreprocessor(features, scale=False)
+    clone(preprocessor)
+    return preprocessor
+
+
+def preprocessing_metadata(scenario: str, manifest: dict) -> dict:
+    preprocessor = build_preprocessor(scenario, manifest)
+    source = Path(inspect.getsourcefile(FoldPreprocessor)).resolve()
+    source_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+    repository_root = Path(__file__).resolve().parents[4]
+    git_commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=repository_root,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    return {
+        "data_version": manifest["data_version"],
+        "feature_order_sha256": feature_order_hash(preprocessor.feature_list),
+        "fold_preprocessor_sha256": source_hash,
+        "preprocessor_module": f"{PREPROCESSOR_MODULE}.FoldPreprocessor",
+        "scale": False,
+        "git_commit": git_commit,
+    }
+
+
+def validate_cv_splits(
+    timestamps,
+    *,
+    n_splits: int = 3,
+    gap_hours: int = 0,
+) -> list[tuple[np.ndarray, np.ndarray]]:
+    return hourly_time_splits(
+        timestamps,
+        n_splits=n_splits,
+        gap_hours=gap_hours,
+    )
