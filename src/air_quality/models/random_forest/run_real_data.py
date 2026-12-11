@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import platform
+from pathlib import Path
 from time import perf_counter
 from typing import Any
 
@@ -24,6 +25,11 @@ from air_quality.models.random_forest.data_integration import (
     load_random_forest_data,
     preprocessing_metadata,
     validate_cv_splits,
+)
+from air_quality.models.random_forest.exports import (
+    _ensure_new_paths,
+    _validate_run_id,
+    save_run_outputs,
 )
 from air_quality.models.random_forest.model import build_model
 from air_quality.models.random_forest.training import (
@@ -313,6 +319,78 @@ def run_tuning(
     )
 
 
+def _planned_output_paths(
+    run_id: str,
+    scenario: str,
+    mode: str,
+    output_dir: str | Path,
+) -> dict[str, Path]:
+    if mode not in ("baseline", "tune"):
+        raise ValueError("mode must be 'baseline' or 'tune'.")
+    _validate_run_id(run_id, scenario)
+    root = Path(output_dir).resolve()
+    artifact_dir = root / "artifacts" / run_id
+    paths = {
+        "artifact_directory": artifact_dir,
+        "pipeline": artifact_dir / "pipeline.joblib",
+        "metadata": artifact_dir / "metadata.json",
+        "metrics": root / "results" / "metrics" / f"{run_id}_validation.json",
+        "predictions": root / "results" / "predictions" / f"{run_id}_validation.csv",
+    }
+    if mode == "tune":
+        paths["cv_results"] = artifact_dir / "cv_results.csv"
+    _ensure_new_paths(root, paths)
+    return paths
+
+
+def run_experiment(
+    train: RandomForestDataBundle,
+    validation: RandomForestDataBundle,
+    scenario: str,
+    mode: str,
+    run_id: str,
+    *,
+    output_dir: str | Path = ".",
+    model_params: dict[str, Any] | None = None,
+    param_distributions: dict[str, Any] | None = None,
+    n_iter: int = 8,
+    n_splits: int = 3,
+    gap_hours: int = 0,
+    n_jobs: int = 1,
+    random_state: int = 42,
+    verbose: int = 0,
+) -> dict[str, Any]:
+    """Train and export one baseline or tuning experiment."""
+    _planned_output_paths(run_id, scenario, mode, output_dir)
+    if mode == "baseline":
+        result = run_baseline(
+            train,
+            validation,
+            scenario,
+            model_params=model_params,
+        )
+    else:
+        result = run_tuning(
+            train,
+            validation,
+            scenario,
+            model_params=model_params,
+            param_distributions=param_distributions,
+            n_iter=n_iter,
+            n_splits=n_splits,
+            gap_hours=gap_hours,
+            n_jobs=n_jobs,
+            random_state=random_state,
+            verbose=verbose,
+        )
+    result["output_paths"] = save_run_outputs(
+        result,
+        run_id,
+        output_dir=output_dir,
+    )
+    return result
+
+
 def dry_run(
     data_dir: str,
     scenario: str,
@@ -323,13 +401,28 @@ def dry_run(
     gap_hours: int = 0,
     n_jobs: int = 1,
     model_params: dict[str, Any] | None = None,
+    run_id: str | None = None,
+    output_dir: str | Path = ".",
 ) -> dict[str, Any]:
     """Validate inputs and report the plan without fitting or predicting."""
+    if mode not in ("baseline", "tune"):
+        raise ValueError("mode must be 'baseline' or 'tune'.")
+    output_paths = None
+    if run_id is not None:
+        output_paths = {
+            name: str(path)
+            for name, path in _planned_output_paths(
+                run_id,
+                scenario,
+                mode,
+                output_dir,
+            ).items()
+            if name != "artifact_directory"
+        }
+
     train = load_random_forest_data(data_dir, scenario, "train")
     validation = load_random_forest_data(data_dir, scenario, "validation")
     _, _, features = _validate_bundle_pair(train, validation, scenario)
-    if mode not in ("baseline", "tune"):
-        raise ValueError("mode must be 'baseline' or 'tune'.")
 
     cv = None
     if mode == "tune":
@@ -359,6 +452,9 @@ def dry_run(
         "dry_run": True,
         "training_started": False,
         "data_dir": str(data_dir),
+        "run_id": run_id,
+        "output_dir": str(Path(output_dir).resolve()),
+        "planned_output_paths": output_paths,
         "train_rows": len(train.X),
         "validation_rows": len(validation.X),
         "pretransform_features": train.X.shape[1],
@@ -409,6 +505,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--n-splits", type=_split_count, default=3)
     parser.add_argument("--gap-hours", type=_nonnegative_int, default=0)
     parser.add_argument("--n-jobs", type=_jobs, default=1)
+    parser.add_argument("--run-id")
+    parser.add_argument("--output-dir", default=".")
     parser.add_argument("--dry-run", action="store_true")
     return parser
 
@@ -427,6 +525,8 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         n_splits=args.n_splits,
         gap_hours=args.gap_hours,
         n_jobs=args.n_jobs,
+        run_id=args.run_id,
+        output_dir=args.output_dir,
     )
     print(json.dumps(plan, ensure_ascii=False, indent=2, allow_nan=False))
     return plan

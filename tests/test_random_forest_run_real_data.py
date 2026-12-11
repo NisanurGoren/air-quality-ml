@@ -2,6 +2,7 @@ import contextlib
 import hashlib
 import io
 import subprocess
+import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -21,12 +22,14 @@ from air_quality.models.random_forest.data_integration import (
     RandomForestDataBundle,
     feature_order_hash,
 )
+from air_quality.models.random_forest.exports import load_pipeline
 from air_quality.models.random_forest.run_real_data import (
     TRAINING_BLOCK_MESSAGE,
     build_parser,
     dry_run,
     main,
     run_baseline,
+    run_experiment,
     run_tuning,
 )
 
@@ -110,10 +113,13 @@ class RandomForestRealDataRunnerTests(unittest.TestCase):
         args = build_parser().parse_args([
             "--scenario", "S2", "--mode", "tune", "--data-dir", "data",
             "--n-iter", "4", "--n-splits", "2", "--gap-hours", "1",
-            "--n-jobs", "-1", "--dry-run",
+            "--n-jobs", "-1", "--run-id", "random_forest_S2_tuned_v1",
+            "--output-dir", "runs", "--dry-run",
         ])
         self.assertEqual((args.scenario, args.mode), ("S2", "tune"))
         self.assertEqual((args.n_iter, args.n_splits, args.gap_hours, args.n_jobs), (4, 2, 1, -1))
+        self.assertEqual(args.run_id, "random_forest_S2_tuned_v1")
+        self.assertEqual(args.output_dir, "runs")
         self.assertTrue(args.dry_run)
 
     def test_parser_rejects_invalid_cli_arguments(self):
@@ -142,13 +148,18 @@ class RandomForestRealDataRunnerTests(unittest.TestCase):
         self.assertIn(TRAINING_BLOCK_MESSAGE, stderr.getvalue())
 
     def test_cli_rejects_real_training_until_team_decisions(self):
-        with patch(
+        with tempfile.TemporaryDirectory() as output_dir, patch(
             "air_quality.models.random_forest.run_real_data.load_random_forest_data"
         ) as loader:
             with self.assertRaises(SystemExit) as error:
-                main(["--mode", "tune"])
+                main([
+                    "--mode", "tune",
+                    "--run-id", "random_forest_S1_tuned_v1",
+                    "--output-dir", output_dir,
+                ])
             self.assertEqual(error.exception.code, 2)
             loader.assert_not_called()
+            self.assertEqual(list(Path(output_dir).iterdir()), [])
 
     def test_dry_run_loads_only_train_and_validation_without_fit_predict_or_search(self):
         calls = []
@@ -197,6 +208,204 @@ class RandomForestRealDataRunnerTests(unittest.TestCase):
         self.assertFalse(plan["training_started"])
         train.assert_not_called()
         tune.assert_not_called()
+
+    def test_dry_run_reports_paths_without_creating_experiment_files(self):
+        with tempfile.TemporaryDirectory() as output_dir:
+            with patch(
+                "air_quality.models.random_forest.run_real_data.load_random_forest_data",
+                side_effect=lambda directory, scenario, split: (
+                    self.train if split == "train" else self.validation
+                ),
+            ):
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    plan = main([
+                        "--scenario", "S1",
+                        "--mode", "baseline",
+                        "--run-id", "random_forest_S1_baseline_v1",
+                        "--output-dir", output_dir,
+                        "--dry-run",
+                    ])
+
+            expected_root = Path(output_dir)
+            self.assertEqual(
+                plan["planned_output_paths"],
+                {
+                    "pipeline": str(
+                        expected_root / "artifacts/random_forest_S1_baseline_v1/pipeline.joblib"
+                    ),
+                    "metadata": str(
+                        expected_root / "artifacts/random_forest_S1_baseline_v1/metadata.json"
+                    ),
+                    "metrics": str(
+                        expected_root / "results/metrics/random_forest_S1_baseline_v1_validation.json"
+                    ),
+                    "predictions": str(
+                        expected_root / "results/predictions/random_forest_S1_baseline_v1_validation.csv"
+                    ),
+                },
+            )
+            self.assertIn("planned_output_paths", output.getvalue())
+            self.assertEqual(list(expected_root.iterdir()), [])
+
+    def test_baseline_experiment_trains_exports_and_reloads_pipeline(self):
+        with tempfile.TemporaryDirectory() as output_dir:
+            result = run_experiment(
+                self.train,
+                self.validation,
+                "S1",
+                "baseline",
+                "random_forest_S1_baseline_v1",
+                output_dir=output_dir,
+                model_params={
+                    "n_estimators": 5,
+                    "max_depth": 4,
+                    "min_samples_leaf": 1,
+                    "random_state": 13,
+                },
+            )
+            expected_paths = {
+                "pipeline": Path(output_dir)
+                / "artifacts/random_forest_S1_baseline_v1/pipeline.joblib",
+                "metadata": Path(output_dir)
+                / "artifacts/random_forest_S1_baseline_v1/metadata.json",
+                "metrics": Path(output_dir)
+                / "results/metrics/random_forest_S1_baseline_v1_validation.json",
+                "predictions": Path(output_dir)
+                / "results/predictions/random_forest_S1_baseline_v1_validation.csv",
+            }
+            self.assertEqual(result["output_paths"], expected_paths)
+            self.assertIsInstance(result["model"], Pipeline)
+            self.assertEqual(result["metadata"]["model_params"]["n_estimators"], 5)
+            self.assertTrue(all(path.is_file() for path in expected_paths.values()))
+            self.assertFalse(
+                (
+                    Path(output_dir)
+                    / "artifacts/random_forest_S1_baseline_v1/cv_results.csv"
+                ).exists()
+            )
+
+            loaded = load_pipeline(
+                "random_forest_S1_baseline_v1",
+                output_dir=output_dir,
+            )
+            self.assertIsInstance(
+                loaded.named_steps["preprocessor"],
+                FoldPreprocessor,
+            )
+            np.testing.assert_allclose(
+                loaded.predict(self.validation.X),
+                result["predictions"],
+            )
+
+    def test_tuning_experiment_exports_best_estimator_and_cv_results(self):
+        with tempfile.TemporaryDirectory() as output_dir:
+            result = run_experiment(
+                self.train,
+                self.validation,
+                "S1",
+                "tune",
+                "random_forest_S1_tuned_v1",
+                output_dir=output_dir,
+                model_params={"random_state": 17},
+                param_distributions={
+                    "n_estimators": [3, 4],
+                    "max_depth": [3, 4],
+                    "min_samples_leaf": [1],
+                    "max_features": [1.0],
+                    "max_samples": [None],
+                },
+                n_iter=2,
+                n_splits=2,
+                n_jobs=1,
+                random_state=17,
+            )
+            self.assertIs(result["model"], result["search"].best_estimator_)
+            self.assertIn("cv_results", result["output_paths"])
+            self.assertTrue(result["output_paths"]["cv_results"].is_file())
+            loaded = load_pipeline(
+                "random_forest_S1_tuned_v1",
+                output_dir=output_dir,
+            )
+            np.testing.assert_allclose(
+                loaded.predict(self.validation.X),
+                result["predictions"],
+            )
+
+    def test_output_collision_is_rejected_before_training(self):
+        with tempfile.TemporaryDirectory() as output_dir:
+            artifact_dir = (
+                Path(output_dir)
+                / "artifacts/random_forest_S1_baseline_v1"
+            )
+            artifact_dir.mkdir(parents=True)
+            sentinel = artifact_dir / "pipeline.joblib"
+            sentinel.write_bytes(b"existing run")
+
+            with patch(
+                "air_quality.models.random_forest.run_real_data.run_baseline"
+            ) as baseline:
+                with self.assertRaises(FileExistsError):
+                    run_experiment(
+                        self.train,
+                        self.validation,
+                        "S1",
+                        "baseline",
+                        "random_forest_S1_baseline_v1",
+                        output_dir=output_dir,
+                    )
+            baseline.assert_not_called()
+            self.assertEqual(sentinel.read_bytes(), b"existing run")
+
+    def test_invalid_run_id_is_rejected_before_training(self):
+        with tempfile.TemporaryDirectory() as output_dir, patch(
+            "air_quality.models.random_forest.run_real_data.run_baseline"
+        ) as baseline:
+            with self.assertRaises(ValueError):
+                run_experiment(
+                    self.train,
+                    self.validation,
+                    "S1",
+                    "baseline",
+                    "random_forest_S2_../escape",
+                    output_dir=output_dir,
+                )
+        baseline.assert_not_called()
+
+    def test_training_failure_does_not_call_export(self):
+        with tempfile.TemporaryDirectory() as output_dir, patch(
+            "air_quality.models.random_forest.run_real_data.run_baseline",
+            side_effect=RuntimeError("training failed"),
+        ), patch(
+            "air_quality.models.random_forest.run_real_data.save_run_outputs"
+        ) as save:
+            with self.assertRaisesRegex(RuntimeError, "training failed"):
+                run_experiment(
+                    self.train,
+                    self.validation,
+                    "S1",
+                    "baseline",
+                    "random_forest_S1_baseline_v1",
+                    output_dir=output_dir,
+                )
+            save.assert_not_called()
+            self.assertEqual(list(Path(output_dir).iterdir()), [])
+
+    def test_export_failure_is_propagated(self):
+        with tempfile.TemporaryDirectory() as output_dir, patch(
+            "air_quality.models.random_forest.run_real_data.save_run_outputs",
+            side_effect=OSError("export failed"),
+        ):
+            with self.assertRaisesRegex(OSError, "export failed"):
+                run_experiment(
+                    self.train,
+                    self.validation,
+                    "S1",
+                    "baseline",
+                    "random_forest_S1_baseline_v1",
+                    output_dir=output_dir,
+                    model_params={"n_estimators": 3, "min_samples_leaf": 1},
+                )
 
     def test_baseline_trains_shared_preprocessor_and_returns_aligned_real_predictions(self):
         result = run_baseline(
