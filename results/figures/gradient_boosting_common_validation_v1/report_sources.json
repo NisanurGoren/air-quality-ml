@@ -1,0 +1,17 @@
+{
+  "split": "validation",
+  "station": "Aotizhongxin",
+  "source_sha256": {
+    "results\\metrics\\gradient_boosting_S1_common_baseline_v1_validation.json": "95271a412b67e6464407339d27ff2ec0613103d3e4dfb93b93b1529466918e72",
+    "results\\metrics\\gradient_boosting_S1_common_tuned_v1_validation.json": "0d6a2a3688d4436ccfcfa790d82b71276ebf8f40153b9f3005ed3eaf64fdf2a2",
+    "results\\predictions\\gradient_boosting_S1_common_tuned_v1_validation.csv": "1ce49fe24831d4c7709fa39b50e3dbfa07f4d94416217403af46dd187f415cb6",
+    "results\\metrics\\gradient_boosting_S2_common_baseline_v1_validation.json": "ac67661fbb01295afd3ef55f06ec5b912fcd49ec9e0b5e6c6917c9db2c3e9adf",
+    "results\\metrics\\gradient_boosting_S2_common_tuned_v1_validation.json": "556707107e4850cdbd10fc78d1e112085473cd2b16f8608ef08a95fa60ff7161",
+    "results\\predictions\\gradient_boosting_S2_common_tuned_v1_validation.csv": "e62b52e5e311542453c033209eae5e727339d13c9163b22242dd53ad3f00c499"
+  },
+  "notes": [
+    "No training or test data access.",
+    "Preprocessing version is retained; no equivalence to newer standards is claimed.",
+    "Class and 24-hour evaluation policies are not applied."
+  ]
+}
