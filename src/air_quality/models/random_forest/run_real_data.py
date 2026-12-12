@@ -265,6 +265,7 @@ def run_tuning(
         train.X,
         y_train,
         train.timestamps,
+        manifest_hours=train_manifest_hours,
         cv_splits=cv_splits,
         preprocessor=train.preprocessor,
         model_params=model_params,

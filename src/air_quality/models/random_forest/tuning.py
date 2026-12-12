@@ -5,6 +5,7 @@ from math import sqrt
 from typing import Any
 
 import numpy as np
+import pandas as pd
 from numpy.typing import ArrayLike
 from sklearn.base import BaseEstimator, clone
 from sklearn.metrics import mean_squared_error, make_scorer
@@ -91,6 +92,116 @@ def _validate_bootstrap_combinations(
         raise ValueError("max_samples requires bootstrap=True.")
 
 
+def _validate_cv_splits(
+    cv_splits: Any,
+    timestamps: Any,
+    n_samples: int,
+    *,
+    n_splits: int,
+    gap_hours: int,
+    manifest_hours: Any,
+    train_manifest: Any,
+) -> list[tuple[np.ndarray, np.ndarray]]:
+    canonical = hourly_time_splits(
+        timestamps,
+        manifest_hours=manifest_hours,
+        train_manifest=train_manifest,
+        n_splits=n_splits,
+        gap_hours=gap_hours,
+    )
+    if isinstance(cv_splits, (str, bytes, Mapping)):
+        raise ValueError("cv_splits must be a sequence of train/validation index pairs.")
+    try:
+        supplied_folds = list(cv_splits)
+    except TypeError as error:
+        raise ValueError(
+            "cv_splits must be a sequence of train/validation index pairs."
+        ) from error
+    if len(supplied_folds) != n_splits:
+        raise ValueError("cv_splits must contain exactly n_splits folds.")
+
+    times = pd.DatetimeIndex(pd.to_datetime(timestamps, errors="raise"))
+    validated = []
+    for fold_number, fold in enumerate(supplied_folds, start=1):
+        if not isinstance(fold, (tuple, list)) or len(fold) != 2:
+            raise ValueError(f"CV fold {fold_number} must contain two index arrays.")
+        partitions = []
+        for partition_name, values in zip(
+            ("train", "validation"), fold, strict=True
+        ):
+            if isinstance(values, (str, bytes)):
+                raise ValueError(
+                    f"CV fold {fold_number} {partition_name} indices must be integers."
+                )
+            try:
+                indices_list = list(values)
+            except TypeError as error:
+                raise ValueError(
+                    f"CV fold {fold_number} {partition_name} indices must be a sequence."
+                ) from error
+            if not indices_list:
+                raise ValueError(f"CV fold {fold_number} has an empty partition.")
+            if any(
+                isinstance(index, (bool, np.bool_))
+                or not isinstance(index, (int, np.integer))
+                for index in indices_list
+            ):
+                raise ValueError(
+                    f"CV fold {fold_number} {partition_name} indices must be integers."
+                )
+            try:
+                indices = np.asarray(indices_list, dtype=np.int64)
+            except (OverflowError, ValueError) as error:
+                raise ValueError(
+                    f"CV fold {fold_number} {partition_name} indices are invalid."
+                ) from error
+            if (indices < 0).any() or (indices >= n_samples).any():
+                raise ValueError(
+                    f"CV fold {fold_number} {partition_name} index is out of range."
+                )
+            if np.unique(indices).size != indices.size:
+                raise ValueError(
+                    f"CV fold {fold_number} {partition_name} indices must be unique."
+                )
+            if (np.diff(indices) < 0).any():
+                raise ValueError(
+                    f"CV fold {fold_number} {partition_name} indices must be ordered."
+                )
+            partitions.append(indices)
+
+        train_indices, validation_indices = partitions
+        if np.intersect1d(train_indices, validation_indices).size:
+            raise ValueError(f"CV fold {fold_number} train/validation indices overlap.")
+        train_times = times.take(train_indices)
+        validation_times = times.take(validation_indices)
+        if np.intersect1d(train_times.asi8, validation_times.asi8).size:
+            raise ValueError(
+                f"CV fold {fold_number} splits rows from the same hour."
+            )
+        if train_times.max() >= validation_times.min():
+            raise ValueError(f"CV fold {fold_number} is not chronological.")
+        if train_times.max() >= (
+            validation_times.min() - pd.Timedelta(int(gap_hours), unit="h")
+        ):
+            raise ValueError(f"CV fold {fold_number} does not honor gap_hours.")
+        validated.append((train_indices, validation_indices))
+
+    if manifest_hours is not None or train_manifest is not None:
+        for fold_number, (provided, expected) in enumerate(
+            zip(validated, canonical, strict=True), start=1
+        ):
+            if not all(
+                np.array_equal(provided_part, expected_part)
+                for provided_part, expected_part in zip(
+                    provided, expected, strict=True
+                )
+            ):
+                raise ValueError(
+                    f"CV fold {fold_number} differs from the full-manifest protocol."
+                )
+    return validated
+
+
 def tune_model(
     X_train: ArrayLike,
     y_train: ArrayLike,
@@ -130,14 +241,23 @@ def tune_model(
 
     y_target = _validate_target(y_train, "y_train", min_samples=1)
     check_consistent_length(X_train, y_target, timestamps)
-    cv = cv_splits
-    if cv is None:
+    if cv_splits is None:
         cv = hourly_time_splits(
             timestamps,
             manifest_hours=manifest_hours,
             train_manifest=train_manifest,
             n_splits=n_splits,
             gap_hours=gap_hours,
+        )
+    else:
+        cv = _validate_cv_splits(
+            cv_splits,
+            timestamps,
+            len(X_train),
+            n_splits=n_splits,
+            gap_hours=gap_hours,
+            manifest_hours=manifest_hours,
+            train_manifest=train_manifest,
         )
 
     if param_distributions is None:
