@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
+from scipy.stats import randint
 from sklearn.model_selection import RandomizedSearchCV
 from sklearn.preprocessing import StandardScaler
 from xgboost.core import XGBoostError
@@ -67,6 +68,14 @@ class XGBoostOptimizationTests(unittest.TestCase):
         predictions = search.best_estimator_.predict(self.X)
         self.assertEqual(predictions.shape, (len(self.X),))
         self.assertTrue(np.isfinite(predictions).all())
+
+    def test_direct_api_accepts_scipy_distributions(self):
+        result = self.optimize(
+            param_distributions={"max_depth": randint(2, 4), "n_estimators": [2]},
+            n_splits=2,
+        )
+        self.assertIn(result.search.best_params_["max_depth"], (2, 3))
+        self.assertTrue(np.isfinite(result.search.predict(self.X)).all())
 
     def test_fixed_random_state_repeats_search_and_scores(self):
         first = self.optimize(random_state=19)

@@ -11,7 +11,7 @@ from sklearn.exceptions import NotFittedError
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from air_quality.models.xgboost.evaluation import evaluate_air_quality, evaluate_regression
+from air_quality.models.xgboost.evaluation import evaluate_air_quality, evaluate_regression, pm25_to_levels
 from air_quality.models.xgboost.exports import (
     load_model_artifact,
     save_evaluation_outputs,
@@ -145,6 +145,43 @@ class XGBoostExportTests(unittest.TestCase):
             with self.subTest(options=options), self.assertRaises(ValueError):
                 self.export(**options)
         self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_shared_policy_round_trips_float32_labels_and_validates_metadata(self):
+        actual = np.full(24, 35.4, dtype=np.float32)
+        raw = np.tile(np.array([-1.0, 35.4], dtype=np.float32), 12)
+        predicted = raw.clip(0)
+        metadata = pd.DataFrame({
+            "station": "A", "datetime": pd.date_range("2026-01-01", periods=24, freq="h"),
+            "split": "validation",
+        })
+        policy = "shared_upper_inclusive"
+        rolling = evaluate_rolling_averages(
+            metadata, actual, raw, min_periods=18, prediction_policy="clip_zero", class_policy=policy,
+        )
+        options = dict(
+            metadata=metadata, y_true=actual, y_pred=predicted, raw_predictions=raw,
+            class_policy=policy, prediction_policy="clip_zero", rolling=rolling,
+        )
+        with self.assertRaisesRegex(ValueError, "metadata"):
+            self.export(**options, experiment_metadata={"rolling_min_periods": 24})
+        with self.assertRaisesRegex(ValueError, "Sınıf metrikleri"):
+            self.export(**options, air_quality_metrics=evaluate_air_quality(actual, predicted))
+        with self.assertRaisesRegex(ValueError, "politikaları"):
+            self.export(**(options | {"rolling": evaluate_rolling_averages(metadata, actual, raw)}))
+        quality = evaluate_air_quality(actual, predicted, class_policy=policy)
+        metrics, predictions = self.export(**options, air_quality_metrics=quality)
+        csv = pd.read_csv(predictions, float_precision="round_trip")
+        np.testing.assert_array_equal(csv.level_true, pm25_to_levels(csv.y_true, class_policy=policy))
+        np.testing.assert_array_equal(csv.level_pred, pm25_to_levels(csv.y_pred, class_policy=policy))
+        self.assertTrue(csv.level_true.eq(2).all())
+        self.assertTrue(csv.level_pred.iloc[1::2].eq(2).all())
+        payload = json.loads(metrics.read_text(encoding="utf-8"))
+        self.assertEqual(payload["policies"]["class_conversion"], policy)
+        self.assertEqual(payload["policies"]["rolling_24h_coverage"], "18_paired_hours_within_same_split")
+        self.assertEqual(payload["rolling_24h"]["min_periods"], 18)
+        self.assertEqual(payload["rolling_24h"]["valid_windows"], 7)
+        self.assertEqual(payload["rolling_24h"]["coverage_ratio"], 7 / 24)
+        np.testing.assert_array_equal(payload["air_quality_metrics"]["confusion_matrix"], quality["confusion_matrix"])
 
     def test_invalid_rows_and_negative_values_do_not_create_files(self):
         duplicate = pd.concat([self.metadata.iloc[:1], self.metadata.iloc[:2]])

@@ -11,6 +11,7 @@ from sklearn.utils.validation import check_consistent_length
 
 from .cv import build_time_series_cv
 from .model import build_model
+from .prediction_policy import PredictionPolicy, make_rmse_scorer
 
 
 DEFAULT_PARAM_DISTRIBUTIONS = {
@@ -33,6 +34,14 @@ class OptimizationResult(NamedTuple):
     optimization_seconds: float
 
 
+def _validate_parameter_names(space, model) -> None:
+    if "n_jobs" in space:
+        raise ValueError("XGBoost n_jobs arama uzayında değiştirilemez.")
+    unknown = space.keys() - model.get_params().keys()
+    if unknown:
+        raise ValueError(f"Bilinmeyen XGBoost parametreleri: {', '.join(sorted(unknown))}")
+
+
 def optimize_hyperparameters(
     X_train,
     y_train,
@@ -47,6 +56,7 @@ def optimize_hyperparameters(
     n_jobs: int = 1,
     verbose: int = 0,
     time_column: str = "datetime",
+    prediction_policy: PredictionPolicy = "raw",
 ) -> OptimizationResult:
     """Dış eğitim bölümünde RMSE ile model seçer ve en iyi modeli yeniden eğitir.
 
@@ -64,7 +74,14 @@ def optimize_hyperparameters(
     arama paralelliğini ayarlar, XGBoost tek iş parçacığı kullanır.
     Sonuçtaki `search` nesnesi `best_params_`, `cv_results_` ve dış eğitim
     verisinin tamamıyla fit edilmiş `best_estimator_` alanlarını sunar.
+    Varsayılan skor ham RMSE'dir. Ortak gerçek veri sözleşmesi uygulanırken
+    `prediction_policy="clip_zero"` açıkça seçilmelidir. Bu ayar yalnızca
+    katların skorunu ve model seçimini etkiler; predict ham değer döndürür.
     """
+    scoring = (
+        "neg_root_mean_squared_error"
+        if prediction_policy == "raw" else make_rmse_scorer(prediction_policy)
+    )
     check_consistent_length(X_train, y_train, metadata)
     cv = build_time_series_cv(
         metadata, train_manifest, n_splits=n_splits, time_column=time_column
@@ -73,11 +90,7 @@ def optimize_hyperparameters(
     space = dict(
         DEFAULT_PARAM_DISTRIBUTIONS if param_distributions is None else param_distributions
     )
-    if "n_jobs" in space:
-        raise ValueError("XGBoost n_jobs arama uzayında değiştirilemez.")
-    unknown = space.keys() - model.get_params().keys()
-    if unknown:
-        raise ValueError(f"Bilinmeyen XGBoost parametreleri: {', '.join(sorted(unknown))}")
+    _validate_parameter_names(space, model)
 
     estimator = model
     if preprocessor is not None:
@@ -87,7 +100,7 @@ def optimize_hyperparameters(
     search = RandomizedSearchCV(
         estimator=estimator,
         param_distributions=space,
-        scoring="neg_root_mean_squared_error",
+        scoring=scoring,
         n_iter=n_iter,
         n_jobs=n_jobs,
         cv=cv,

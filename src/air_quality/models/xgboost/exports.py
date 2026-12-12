@@ -14,17 +14,13 @@ from sklearn.pipeline import Pipeline
 from sklearn.utils.validation import check_is_fitted
 from xgboost import XGBRegressor
 
-from .evaluation import _paired_values, _station_hours, pm25_to_levels
+from .evaluation import DEFAULT_CLASS_POLICY, ClassPolicy, _paired_values, _station_hours, pm25_to_levels
 from .model import save_model
-from .rolling_evaluation import RollingEvaluation
+from .prediction_policy import PredictionPolicy, apply_prediction_policy
+from .rolling_evaluation import RollingEvaluation, _coverage_policy, _validate_min_periods
 
 
 _RUN_ID = re.compile(r"xgboost_(S1|S2)_[A-Za-z0-9][A-Za-z0-9_-]*")
-_POLICIES = {
-    "class_conversion": "truncate_to_one_decimal",
-    "negative_predictions": "preserve_for_regression_reject_for_levels",
-    "rolling_24h_coverage": "24_paired_hours_within_same_split",
-}
 
 
 def _run_scenario(run_id: str) -> str:
@@ -142,11 +138,15 @@ def _rolling_payload(
 ) -> dict | None:
     if rolling is None:
         return None
+    _validate_min_periods(rolling.min_periods)
     if (
         rolling.total_observations != len(frame)
         or len(rolling.windows) != len(frame)
         or not rolling.windows["split"].eq(split).all()
         or rolling.valid_windows != int(rolling.windows["is_valid"].sum())
+        or not rolling.windows["is_valid"].eq(
+            rolling.windows["n_paired_hours"].ge(rolling.min_periods)
+        ).all()
     ):
         raise ValueError("24 saatlik sonuçlar dışa aktarılan bölüm ve gözlem sayısıyla eşleşmeli.")
     hourly_keys = pd.MultiIndex.from_frame(frame[["station", "timestamp"]])
@@ -156,6 +156,8 @@ def _rolling_payload(
     return {
         "total_observations": rolling.total_observations,
         "valid_windows": rolling.valid_windows,
+        "coverage_ratio": rolling.coverage_ratio,
+        "min_periods": rolling.min_periods,
         "regression_metrics": _regression_payload(rolling.regression_metrics),
         "air_quality_metrics": _quality_payload(rolling.air_quality_metrics),
         "air_quality_error": rolling.air_quality_error,
@@ -185,6 +187,15 @@ def _publish(files: tuple[tuple[Path, Path], ...]) -> None:
         raise
 
 
+def _evaluation_paths(root: Path, run_id: str, split: str) -> tuple[Path, Path, Path]:
+    stem = f"{run_id}_{split}"
+    return (
+        root / "metrics" / f"{stem}.json",
+        root / "predictions" / f"{stem}.csv",
+        root / "predictions" / f"{stem}_raw.csv",
+    )
+
+
 def save_evaluation_outputs(
     *,
     run_id: str,
@@ -204,6 +215,10 @@ def save_evaluation_outputs(
     prediction_seconds: float | None = None,
     optimization_seconds: float | None = None,
     best_cv_rmse: float | None = None,
+    prediction_policy: PredictionPolicy = "raw",
+    class_policy: ClassPolicy = DEFAULT_CLASS_POLICY,
+    raw_predictions=None,
+    experiment_metadata: Mapping | None = None,
     time_column: str | None = None,
     output_dir: str | Path = "results",
 ) -> tuple[Path, Path]:
@@ -213,9 +228,14 @@ def save_evaluation_outputs(
     konumsal eşleşmelidir. Varsayılan zaman sütunu `timestamp`, yoksa
     `datetime` kullanılır. Metrikler yeniden hesaplanmaz ve sağlanmayan
     opsiyonel alanlar null yazılır. Tanımsız R² için `None` verilmelidir.
-    Metrikler mevcut değerlendirme modüllerinin sınıf ve kapsama kurallarını
-    izlemelidir. Çıktı dizini sabit bağlantıları destekleyen bir dosya
+    Sınıf metriklerinin karışıklık matrisi seçilen politika ve CSV seviyeleriyle
+    eşleşmelidir. Rolling sonucu aynı sınıf ve tahmin politikasını kullanmalıdır.
+    Çıktı dizini sabit bağlantıları destekleyen bir dosya
     sisteminde olmalıdır.
+
+    y_pred değerlendirme serisidir. raw_predictions verilirse politika ile
+    eşleşme denetlenir ve <run_id>_<split>_raw.csv dosyasına station,
+    timestamp, y_pred_raw sütunlarıyla yazılır. Dönüşteki iki yol değişmez.
     """
     _validate_run(run_id, scenario)
     if split not in ("validation", "test"):
@@ -225,6 +245,11 @@ def save_evaluation_outputs(
     )
     stations, hours = _station_hours(metadata, column)
     actual, predicted = _paired_values(y_true, y_pred)
+    if prediction_policy == "clip_zero" and (predicted < 0).any():
+        raise ValueError("clip_zero değerlendirme tahminleri negatif olamaz.")
+    comparison = predicted if raw_predictions is None else raw_predictions
+    if not np.array_equal(apply_prediction_policy(comparison, policy=prediction_policy), predicted):
+        raise ValueError("Değerlendirme tahminleri belirtilen tahmin politikasıyla eşleşmiyor.")
     if len(metadata) != len(actual):
         raise ValueError("Metadata, y_true ve y_pred aynı sayıda satır içermeli.")
     if "split" in metadata and not metadata["split"].isin([split]).all():
@@ -233,14 +258,42 @@ def save_evaluation_outputs(
         raise ValueError("Negatif gerçek PM2.5 geçersiz bir ölçümdür.")
     if (predicted < 0).any():
         raise ValueError("Negatif tahmin için seviye üretilemez. Ekip politikası kesinleşmedi.")
+    true_levels = pm25_to_levels(actual, class_policy=class_policy)
+    predicted_levels = pm25_to_levels(predicted, class_policy=class_policy)
+    quality = _quality_payload(air_quality_metrics)
+    if quality is not None:
+        counts = np.bincount(6 * true_levels + predicted_levels, minlength=36).reshape(6, 6)
+        if not np.array_equal(counts, quality["confusion_matrix"]):
+            raise ValueError("Sınıf metrikleri belirtilen sınıf politikasıyla eşleşmiyor.")
+    if rolling is not None and (
+        rolling.class_policy != class_policy or rolling.prediction_policy != prediction_policy
+    ):
+        raise ValueError("24 saatlik sonuçların sınıf ve tahmin politikaları saatlik sonuçlarla eşleşmeli.")
     frame = pd.DataFrame({
         "station": stations,
         "timestamp": hours,
         "y_true": actual,
         "y_pred": predicted,
-        "level_true": pm25_to_levels(actual),
-        "level_pred": pm25_to_levels(predicted),
+        "level_true": true_levels,
+        "level_pred": predicted_levels,
     })
+    min_periods = rolling.min_periods if rolling is not None else None
+    coverage = _coverage_policy(min_periods) if min_periods is not None else None
+    policies = {
+        "class_conversion": class_policy,
+        "negative_predictions": (
+            "clip_zero_before_evaluation" if prediction_policy == "clip_zero"
+            else "preserve_for_regression_reject_for_levels"
+        ),
+        "rolling_24h_coverage": coverage,
+        "rolling_min_periods": min_periods,
+    }
+    for name, expected in (
+        ("class_conversion_policy", class_policy), ("rolling_24h_policy", coverage),
+        ("rolling_min_periods", min_periods), ("prediction_policy", prediction_policy),
+    ):
+        if experiment_metadata is not None and name in experiment_metadata and experiment_metadata[name] != expected:
+            raise ValueError(f"Deney metadata alanı seçilen değerlendirme politikasıyla eşleşmiyor: {name}")
     timings = {
         "training_seconds": training_seconds,
         "prediction_seconds": prediction_seconds,
@@ -258,25 +311,40 @@ def save_evaluation_outputs(
         "n_samples": len(frame),
         **_provenance(data_version, feature_names, model_parameters, dependency_versions),
         "regression_metrics": _regression_payload(regression_metrics),
-        "air_quality_metrics": _quality_payload(air_quality_metrics),
+        "air_quality_metrics": quality,
         **timings,
         "rolling_24h": _rolling_payload(rolling, split, frame),
-        "policies": _POLICIES,
+        "prediction_policy": prediction_policy,
+        "policies": policies,
+        **({"experiment": experiment_metadata} if experiment_metadata is not None else {}),
     })
 
     root = Path(output_dir)
-    metrics_path = root / "metrics" / f"{run_id}_{split}.json"
-    predictions_path = root / "predictions" / f"{run_id}_{split}.csv"
-    _ensure_new(root, metrics_path, predictions_path)
+    metrics_path, predictions_path, raw_path = _evaluation_paths(root, run_id, split)
+    targets = (metrics_path, predictions_path)
+    if raw_predictions is not None:
+        targets += (raw_path,)
+    _ensure_new(root, *targets)
     root.mkdir(parents=True, exist_ok=True)
+    # Ortak eşikler için float32'nin temsil ettiği sayıyı CSV'de koru.
+    csv_precision = {"float_format": "%.17g"} if class_policy == "shared_upper_inclusive" else {}
     with TemporaryDirectory(dir=root) as staging:
         metrics_stage = Path(staging) / "metrics.json"
         predictions_stage = Path(staging) / "predictions.csv"
         metrics_stage.write_text(metrics_text, encoding="utf-8")
         frame.to_csv(
-            predictions_stage, index=False, encoding="utf-8", date_format="%Y-%m-%d %H:%M:%S"
+            predictions_stage, index=False, encoding="utf-8", date_format="%Y-%m-%d %H:%M:%S",
+            **csv_precision,
         )
-        _publish(((metrics_stage, metrics_path), (predictions_stage, predictions_path)))
+        files = ((metrics_stage, metrics_path), (predictions_stage, predictions_path))
+        if raw_predictions is not None:
+            raw_stage = Path(staging) / "raw.csv"
+            frame[["station", "timestamp"]].assign(y_pred_raw=np.asarray(raw_predictions)).to_csv(
+                raw_stage, index=False, encoding="utf-8", date_format="%Y-%m-%d %H:%M:%S",
+                **csv_precision,
+            )
+            files += ((raw_stage, raw_path),)
+        _publish(files)
     return metrics_path, predictions_path
 
 
@@ -303,6 +371,7 @@ def save_model_artifact(
     feature_names=None,
     model_parameters: Mapping | None = None,
     dependency_versions: Mapping | None = None,
+    experiment_metadata: Mapping | None = None,
     artifacts_dir: str | Path = "artifacts",
 ) -> tuple[Path, Path]:
     """Eğitilmiş XGBoost modelini veya tüm Pipeline'ı metadata ile kaydeder.
@@ -318,6 +387,7 @@ def save_model_artifact(
         "model": "XGBoost",
         "scenario": scenario,
         **_provenance(data_version, feature_names, model_parameters, dependency_versions),
+        **({"experiment": experiment_metadata} if experiment_metadata is not None else {}),
     })
     root = Path(artifacts_dir)
     model_path = root / run_id / "model.joblib"

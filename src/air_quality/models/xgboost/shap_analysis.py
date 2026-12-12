@@ -10,7 +10,9 @@ from sklearn.pipeline import Pipeline
 from xgboost import XGBRegressor
 
 from .exports import _check_estimator
-from .feature_importance import _booster_feature_names, _feature_names, _importance_bars, _ordered_importance
+from .feature_importance import (
+    _booster_feature_names, _importance_bars, _ordered_importance, _validate_raw_input,
+)
 from .visualization import _new_figure
 
 
@@ -42,27 +44,7 @@ def _input_matrix(X, estimator, input_feature_names):
     matrix = X if isinstance(X, pd.DataFrame) or sparse.issparse(X) else np.asarray(X)
     if matrix.ndim != 2 or matrix.shape[0] == 0 or matrix.shape[1] == 0:
         raise ValueError("X boş olmayan iki boyutlu bir özellik matrisi olmalı.")
-    count = getattr(estimator, "n_features_in_", matrix.shape[1])
-    if matrix.shape[1] != count:
-        raise ValueError("X özellik sayısı modelin eğitim girdisiyle uyuşmuyor.")
-    fitted = getattr(estimator, "feature_names_in_", None)
-    expected = (
-        _feature_names(input_feature_names, count, "Girdi")
-        if input_feature_names is not None else None
-    )
-    if fitted is not None:
-        if expected is not None and expected != list(fitted):
-            raise ValueError("Verilen girdi özellik sırası eğitim sırasıyla uyuşmuyor.")
-        if not isinstance(matrix, pd.DataFrame) and expected is None:
-            raise ValueError("İsimli model için DataFrame veya açık girdi özellik sırası gerekli.")
-        expected = list(fitted)
-    if isinstance(matrix, pd.DataFrame):
-        actual = _feature_names(matrix.columns, count, "X")
-        if expected is not None and actual != expected:
-            raise ValueError("X özellik isimleri veya sırası eğitim girdisiyle uyuşmuyor.")
-    elif fitted is not None and isinstance(estimator, Pipeline) and not sparse.issparse(matrix):
-        matrix = pd.DataFrame(matrix, columns=expected)
-    return matrix
+    return _validate_raw_input(estimator, matrix, input_feature_names)[0]
 
 
 def _sample(matrix, limit: int, rng: np.random.Generator):
@@ -164,6 +146,8 @@ def compute_shap_analysis(
     model = estimator.steps[-1][1] if is_pipeline else estimator
     preprocessor = estimator[:-1] if is_pipeline and len(estimator.steps) > 1 else None
     names = _booster_feature_names(estimator, model, feature_names)
+    if not is_pipeline and input_feature_names is None:
+        input_feature_names = feature_names
     matrix = _input_matrix(X, estimator, input_feature_names)
     rng = np.random.default_rng(random_state)
     sample, positions = _sample(matrix, sample_size, rng)

@@ -1,23 +1,26 @@
 """XGBoost gain ve doğrulama verisinde permütasyon önemi."""
 
 from collections.abc import Mapping, Sequence, Set
+from inspect import signature
 from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
 from matplotlib.figure import Figure
 from sklearn.inspection import permutation_importance
-from sklearn.metrics import get_scorer
 from sklearn.pipeline import Pipeline
 from xgboost import XGBRegressor
 
 from .evaluation import _numeric_vector
 from .exports import _check_estimator
+from .prediction_policy import PredictionPolicy, make_rmse_scorer
 from .visualization import _new_figure
 
 
-_SCORING = "neg_root_mean_squared_error"
-_METADATA_COLUMNS = {"datetime", "timestamp", "split", "target_observed", "No"}
+_METADATA_COLUMNS = {
+    "datetime", "timestamp", "split", "target_observed", "No", "row_idx",
+    "time_group", "quality_flags", "PM2.5", "y_true", "y_pred",
+}
 
 
 class PermutationImportanceResult(NamedTuple):
@@ -30,6 +33,7 @@ class PermutationImportanceResult(NamedTuple):
     random_state: int
     n_repeats: int
     split: str
+    prediction_policy: PredictionPolicy = "raw"
 
 
 def _feature_names(names, count: int, source: str) -> list[str]:
@@ -49,14 +53,74 @@ def _ordered_importance(frame: pd.DataFrame, key: str) -> pd.DataFrame:
     return frame.sort_values(key, ascending=False, kind="stable", ignore_index=True)
 
 
-def _booster_feature_names(estimator, model, feature_names) -> list[str]:
+def _raw_feature_names(estimator, width=None, supplied=None):
+    """Eğitimdeki ham sütun kaydını doğrular ve açıklama girdisine uygular."""
+    saved = getattr(estimator, "_raw_feature_names", None)
+    fitted = getattr(estimator, "feature_names_in_", None)
+    expected = saved if saved is not None else fitted
+    count = getattr(estimator, "n_features_in_", len(expected) if expected is not None else width)
+    if width is not None and count != width:
+        raise ValueError("X özellik sayısı model ile uyuşmuyor.")
+    names = _feature_names(expected, count, "Eğitim girdisi") if expected is not None else None
+    if fitted is not None and _feature_names(fitted, count, "Estimator girdisi") != names:
+        raise ValueError("Kayıtlı ham özellik sırası estimator ile uyuşmuyor.")
+    if supplied is not None:
+        supplied = _feature_names(supplied, count, "Verilen girdi")
+        if names is not None and names != supplied:
+            raise ValueError("Verilen özellik sırası eğitim sırasıyla uyuşmuyor.")
+        names = supplied
+    if names is not None and _METADATA_COLUMNS.intersection(names):
+        raise ValueError("Metadata ve hedef sütunları model girdilerine dahil edilmemeli.")
+    return names
+
+
+def _validate_raw_input(estimator, matrix, supplied=None):
+    names = _raw_feature_names(estimator, matrix.shape[1], supplied)
+    if isinstance(matrix, pd.DataFrame):
+        actual = _feature_names(matrix.columns, matrix.shape[1], "X")
+        if _METADATA_COLUMNS.intersection(actual):
+            raise ValueError("Metadata ve hedef sütunları model girdilerine dahil edilmemeli.")
+        if names is not None and actual != names:
+            raise ValueError("X sütun isimleri veya sırası eğitim girdisiyle uyuşmuyor.")
+        return matrix, actual
+    if supplied is None:
+        raise ValueError("Dizi girdilerinde özellik sırası açıkça belirtilmeli.")
+    if isinstance(estimator, Pipeline) and _raw_feature_names(estimator) is not None:
+        matrix = pd.DataFrame(matrix, columns=names) if isinstance(matrix, np.ndarray) else matrix
+    return matrix, names
+
+
+def _feature_name_getter(preprocessor):
+    getter = getattr(preprocessor, "get_feature_names_out", None)
+    if not callable(getter):
+        raise ValueError("Ön işleyici get_feature_names_out(input_features=None) sağlamalı.")
+    try:
+        method_signature = signature(getter)
+        method_signature.bind()
+        method_signature.bind(None)
+    except (TypeError, ValueError) as error:
+        raise TypeError(
+            "Ön işleyici get_feature_names_out(input_features=None) çağrısını desteklemeli."
+        ) from error
+    return getter
+
+
+def _booster_feature_names(estimator, model, feature_names, *, input_features=None) -> list[str]:
     booster = model.get_booster()
     count = booster.num_features()
     recorded = booster.feature_names
     candidates = []
     if recorded is not None:
         candidates.append(_feature_names(recorded, count, "Booster"))
-    if (
+    if isinstance(estimator, Pipeline) and tuple(estimator.named_steps) == ("preprocessor", "model"):
+        getter = _feature_name_getter(estimator.named_steps["preprocessor"])
+        input_features = _raw_feature_names(estimator, supplied=input_features,
+                                          width=len(input_features) if input_features is not None else None)
+        candidates.append(_feature_names(
+            getter(tuple(input_features) if input_features is not None else None),
+            count, "Dönüştürülmüş",
+        ))
+    elif (
         isinstance(estimator, Pipeline) and len(estimator.steps) > 1
         and getattr(estimator, "feature_names_in_", None) is not None
     ):
@@ -73,7 +137,7 @@ def _booster_feature_names(estimator, model, feature_names) -> list[str]:
         raise ValueError("Booster özellik isimleri bilinmiyor. Eğitim sırasındaki adları verin.")
     names = candidates[0]
     if any(candidate != names for candidate in candidates[1:]):
-        raise ValueError("Özellik isimleri veya sırası Booster girdisiyle uyuşmuyor.")
+        raise ValueError("Özellik isimleri veya sırası Booster girdi sırasıyla uyuşmuyor.")
     return names
 
 
@@ -117,6 +181,7 @@ def compute_permutation_importance(
     random_state: int = 42,
     n_jobs: int = 1,
     sample_size: int | None = None,
+    prediction_policy: PredictionPolicy = "raw",
 ) -> PermutationImportanceResult:
     """Fit edilmiş tahmin hattının giriş özellikleri için RMSE artışını hesaplar.
 
@@ -128,36 +193,22 @@ def compute_permutation_importance(
     girdileri tanımlar, Booster'ın dönüştürülmüş özelliklerini tanımlamaz.
 
     sample_size verilirse sabit tohumla tekrarsız satır örneklemesi yapılır.
-    Başlangıç RMSE ve permütasyon skorları aynı satırlardan hesaplanır.
+    Başlangıç RMSE ve permütasyon skorları aynı satırlarda ve aynı tahmin
+    politikasıyla hesaplanır. Varsayılan politika ham tahminleri kullanır.
     Bağımsız satır karıştırma zaman bağımlılığını ve ilişkili özelliklerin
     yapısını bozabilir. Sonuçlar nedensel katkı ölçümü değildir.
     """
     if split != "validation":
         raise ValueError("Bu aşamada permütasyon önemi yalnızca validation için hesaplanır.")
+    scorer = make_rmse_scorer(prediction_policy)
     _check_estimator(estimator)
     target = _numeric_vector(y, "y")
     features = X if isinstance(X, pd.DataFrame) else np.asarray(X)
     if features.ndim != 2 or len(features) != len(target):
         raise ValueError("X iki boyutlu olmalı ve X ile y satır sayıları eşleşmeli.")
-    count = getattr(estimator, "n_features_in_", features.shape[1])
-    if features.shape[1] != count:
-        raise ValueError("X özellik sayısı model ile uyuşmuyor.")
-    fitted = getattr(estimator, "feature_names_in_", None)
-    names = _feature_names(
-        feature_names if feature_names is not None else fitted, count, "Model girdisi"
-    )
-    if fitted is not None and names != list(fitted):
-        raise ValueError("Özellik isimleri veya sırası model girdisiyle uyuşmuyor.")
-    if _METADATA_COLUMNS.intersection(names):
-        raise ValueError("Metadata sütunları permütasyon önemi girdilerine dahil edilmemeli.")
-    if isinstance(features, pd.DataFrame):
-        if names != list(features.columns):
-            raise ValueError("X sütun isimleri veya sırası model girdisiyle uyuşmuyor.")
-    else:
-        if feature_names is None:
-            raise ValueError("Dizi girdilerinde özellik sırası açıkça belirtilmeli.")
-        if fitted is not None:
-            features = pd.DataFrame(features, columns=names)
+    features, names = _validate_raw_input(estimator, features, feature_names)
+    if not isinstance(features, pd.DataFrame) and getattr(estimator, "feature_names_in_", None) is not None:
+        features = pd.DataFrame(features, columns=names)
 
     sampling = "all"
     if sample_size is not None:
@@ -172,9 +223,9 @@ def compute_permutation_importance(
             features = features.iloc[rows] if isinstance(features, pd.DataFrame) else features[rows]
             target = target[rows]
             sampling = "random_without_replacement"
-    baseline_rmse = -float(get_scorer(_SCORING)(estimator, features, target))
+    baseline_rmse = -float(scorer(estimator, features, target))
     result = permutation_importance(
-        estimator, features, target, scoring=_SCORING,
+        estimator, features, target, scoring=scorer,
         n_repeats=n_repeats, random_state=random_state, n_jobs=n_jobs,
     )
     importance = _ordered_importance(pd.DataFrame({
@@ -183,7 +234,8 @@ def compute_permutation_importance(
         "importance_std": result.importances_std,
     }), "importance_mean")
     return PermutationImportanceResult(
-        importance, baseline_rmse, len(target), sampling, random_state, n_repeats, split
+        importance, baseline_rmse, len(target), sampling, random_state, n_repeats, split,
+        prediction_policy,
     )
 
 
