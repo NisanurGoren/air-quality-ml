@@ -1,17 +1,22 @@
-"""S1/S2 veri kontrolü ve açık ön işleyiciyle doğrulama deneyleri."""
+"""S1/S2 veri kontrolü ve XGBoost doğrulama deneyleri."""
 
 import argparse
 import json
 import math
 import platform
-from collections.abc import Mapping
-from importlib.metadata import version
+import subprocess
+from collections.abc import Callable, Mapping
+from hashlib import sha256
+from importlib.metadata import PackageNotFoundError, version
+from inspect import getsourcefile
+from numbers import Integral
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
 
+from ...features.fold_preprocessor import FoldPreprocessor
 from .cv import build_time_series_cv
 from .data_integration import DEFAULT_DATA_DIR, load_split
 from .evaluation import evaluate_air_quality
@@ -27,6 +32,9 @@ from .exports import (
 from .model import build_model
 from .optimization import DEFAULT_PARAM_DISTRIBUTIONS, _validate_parameter_names
 from .pipeline import PipelineResult, train_baseline_pipeline, tune_pipeline, validate_split_pair
+
+
+_CLI_PREPROCESSOR = object()
 
 
 def check_data(scenario: str, *, data_dir: str | Path = DEFAULT_DATA_DIR, n_splits: int = 3) -> dict:
@@ -79,6 +87,8 @@ def _validate_search_space(param_distributions: Mapping | None) -> tuple[dict, d
         raise ValueError("Arama uzayı boş olmayan bir parametre eşlemesi olmalı.")
     if not all(isinstance(name, str) for name in source):
         raise ValueError("Arama uzayındaki parametre adları metin olmalı.")
+    if {"random_state", "seed"}.intersection(source):
+        raise ValueError("random_state ve seed arama uzayında değiştirilemez.")
     _validate_parameter_names(source, build_model())
 
     space, metadata = {}, {}
@@ -102,8 +112,72 @@ def _validate_search_space(param_distributions: Mapping | None) -> tuple[dict, d
 
 
 def _validate_options(n_iter, n_splits, random_state, n_jobs, verbose):
+    if any(isinstance(value, bool) or not isinstance(value, Integral)
+           for value in (n_iter, n_splits, random_state, n_jobs, verbose)):
+        raise ValueError("n_iter, n_splits, random_state, n_jobs ve verbose tam sayı olmalı.")
     if n_iter < 1 or n_splits < 2 or not 0 <= random_state <= 2**32 - 1 or n_jobs == 0 or verbose < 0:
         raise ValueError("n_iter ≥ 1, n_splits ≥ 2, seed 0–2³²−1, n_jobs ≠ 0 ve verbose ≥ 0 olmalı.")
+
+
+def _git(directory: Path, *args: str) -> bytes | None:
+    try:
+        return subprocess.run(
+            ["git", "--no-optional-locks", *args], cwd=directory, check=True,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=5,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _source_identity(transformer) -> tuple[dict, dict]:
+    directory = Path(__file__).resolve().parent
+    head = _git(directory, "rev-parse", "HEAD")
+    root = _git(directory, "rev-parse", "--show-toplevel")
+    status = _git(directory, "status", "--porcelain")
+    git_info = {
+        "head_commit": head.decode().strip() if head else None,
+        "working_tree_dirty": bool(status) if status is not None else None,
+        "xgboost_code_commit": None,
+    }
+    repository = Path(root.decode("utf-8").strip()) if root else None
+    if repository and head and directory.is_relative_to(repository):
+        code_status = _git(repository, "status", "--porcelain", "--",
+                           directory.relative_to(repository).as_posix())
+        tracked = _git(directory, "ls-files", "--error-unmatch", Path(__file__).name)
+        if tracked and code_status == b"":
+            git_info["xgboost_code_commit"] = git_info["head_commit"]
+
+    identity = {"local_source_sha256": None, "source_commit": None, "git_blob_oid": None}
+    try:
+        filename = getsourcefile(type(transformer))
+        source = Path(filename).resolve() if filename else None
+        if source is None:
+            return git_info, identity
+        contents = source.read_bytes()
+    except (OSError, TypeError):
+        return git_info, identity
+    identity["local_source_sha256"] = sha256(contents).hexdigest()
+    if repository and head and source.is_relative_to(repository):
+        relative = source.relative_to(repository).as_posix()
+        ref = f"{git_info['head_commit']}:{relative}"
+        blob = _git(repository, "show", ref)
+        if blob is not None and contents.replace(b"\r\n", b"\n") == blob.replace(b"\r\n", b"\n"):
+            commit = _git(repository, "log", "-1", "--format=%H", git_info["head_commit"], "--", relative)
+            oid = _git(repository, "rev-parse", ref)
+            identity["source_commit"] = commit.decode().strip() if commit else None
+            identity["git_blob_oid"] = oid.decode().strip() if oid else None
+    return git_info, identity
+
+
+def _dependency_versions() -> dict:
+    packages = {"python": platform.python_version()}
+    for package in ("numpy", "pandas", "scipy", "scikit-learn", "xgboost", "joblib",
+                    "pyarrow", "shap", "matplotlib"):
+        try:
+            packages[package] = version(package)
+        except PackageNotFoundError:
+            packages[package] = None
+    return packages
 
 
 def run_training(
@@ -123,6 +197,7 @@ def run_training(
     random_state: int = 42,
     n_jobs: int = 1,
     verbose: int = 0,
+    progress: Callable[[str], None] | None = None,
 ) -> PipelineResult:
     """Açıkça verilen ön işleyiciyle baseline veya tuning deneyini çalıştırır.
 
@@ -158,8 +233,28 @@ def run_training(
     _ensure_new(artifact_root, model_path, metadata_path, cv_path)
     _ensure_new(output_root, metrics_path, predictions_path, raw_path)
 
+    if progress:
+        progress(f"{scenario} / {run_id} — train ve validation yükleniyor.")
     train = load_split(scenario, "train", directory=data_dir)
     validation = load_split(scenario, "validation", directory=data_dir)
+    if preprocessor is _CLI_PREPROCESSOR:
+        preprocessor = FoldPreprocessor(feature_list=train.feature_names, scale=False)
+    preprocessor_params = _parameter_values(preprocessor.get_params()) if callable(
+        getattr(preprocessor, "get_params", None)
+    ) else None
+    try:
+        _json_text({"preprocessor_params": preprocessor_params})
+    except (TypeError, ValueError, OverflowError, RecursionError):
+        # Programatik çağıranlar JSON'a taşınamayan sklearn nesneleri verebilir.
+        preprocessor_params = None
+    git_info, source_identity = _source_identity(preprocessor)
+    if progress:
+        progress(f"Train {train.n_samples}, validation {validation.n_samples} satır.")
+        if mode == "tune":
+            planned = min(n_iter, math.prod(map(len, search_space.values())))
+            progress(f"Optimizasyon başlıyor — {planned} aday, {n_splits} kronolojik CV katı.")
+        else:
+            progress("Baseline eğitimi başlıyor.")
     # Pipeline giriş noktaları fit öncesinde ortak veri sözleşmesini doğrular.
     if mode == "baseline":
         result = train_baseline_pipeline(
@@ -174,15 +269,12 @@ def run_training(
 
     quality = evaluate_air_quality(validation.y, result.evaluation_predictions)
     transformer_class = type(result.pipeline.named_steps["preprocessor"])
+    model_parameters = result.pipeline.named_steps["model"].get_params()
     provenance = {
         "data_version": train.data_version,
         "feature_names": train.feature_names,
-        "model_parameters": _parameter_values(result.pipeline.named_steps["model"].get_params()),
-        "dependency_versions": {
-            "python": platform.python_version(),
-            **{name: version(name) for name in ("numpy", "pandas", "scipy", "scikit-learn",
-                                                "xgboost", "joblib", "pyarrow")},
-        },
+        "model_parameters": _parameter_values(model_parameters),
+        "dependency_versions": _dependency_versions(),
     }
     experiment = {
         "mode": mode,
@@ -190,22 +282,37 @@ def run_training(
         "n_samples": validation.n_samples,
         "contract_id": train.contract_id,
         "raw_feature_names": train.feature_names,
+        "raw_feature_order_sha256": sha256(
+            json.dumps(train.feature_names, ensure_ascii=False).encode("utf-8")
+        ).hexdigest(),
         "transformed_feature_names": result.transformed_feature_names,
         "preprocessor_class": f"{transformer_class.__module__}.{transformer_class.__qualname__}",
+        "preprocessor": {
+            "class": transformer_class.__qualname__,
+            "module": transformer_class.__module__,
+            "params": preprocessor_params,
+            **source_identity,
+        },
+        "git": git_info,
         "preprocessing_version": preprocessing_version,
         "prediction_policy": result.prediction_policy,
         "allow_boundary_history": train.allow_boundary_history,
         "use_lagged_pm25": train.use_lagged_pm25,
         "cv_n_splits": n_splits if mode == "tune" else None,
         "random_state": random_state,
+        "model_random_state": model_parameters["random_state"],
         "search_settings": {
             "n_iter": n_iter, "n_jobs": n_jobs, "verbose": verbose, "scoring": "clip_zero_rmse",
             "param_distributions": search_metadata,
+            "evaluated_candidates": len(result.cv_results["params"]),
         } if mode == "tune" else None,
         "best_params": _parameter_values(result.best_params),
         "input_sha256": {"train": train.source_sha256, "validation": validation.source_sha256},
         "class_conversion_status": "XGBoost eşikleri ve bir ondalığa kesme ekipçe ortaklaştırılacak.",
+        "class_conversion_policy": "truncate_to_one_decimal",
+        "class_metrics_provisional": True,
         "rolling_24h_status": "Ortak kapsama politikası kesinleşene kadar ertelendi.",
+        "rolling_24h_policy": "24_paired_hours_within_same_split",
         "optimization_includes_refit": mode == "tune",
     }
     timings = {
@@ -239,31 +346,48 @@ def run_training(
             pd.DataFrame(result.cv_results).to_csv(staged_cv, index=False, encoding="utf-8")
             files += ((staged_cv, cv_path),)
         _publish(files)
+    if progress:
+        progress("Deney tamamlandı — validation " + json.dumps(result.regression_metrics, ensure_ascii=False))
+        progress(f"Geçici sınıf metrikleri — accuracy={quality['accuracy']}, macro_f1={quality['macro_f1']}")
+        for _, destination in files:
+            progress(f"Yazıldı — {destination}")
     return result
 
 
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario", choices=("S1", "S2"), required=True)
-    parser.add_argument("--mode", choices=("check", "baseline", "tune"), default="check")
-    parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
-    parser.add_argument("--run-id")
-    parser.add_argument("--n-iter", type=int, default=15)
-    parser.add_argument("--n-splits", type=int, default=3)
-    parser.add_argument("--random-state", type=int, default=42)
-    parser.add_argument("--n-jobs", type=int, default=1)
-    parser.add_argument("--verbose", type=int, default=0)
+    parser.add_argument("--mode", choices=("check", "baseline", "tune"), default="check",
+                        help="check yalnızca veriyi denetler; baseline ve tune model eğitir")
+    parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR, help="v5 Parquet paketinin dizini")
+    parser.add_argument("--run-id", help="eğitim için zorunlu ve benzersiz (ör. xgboost_S1_common_baseline_v1)")
+    parser.add_argument("--artifacts-dir", type=Path, default=Path("artifacts"))
+    parser.add_argument("--output-dir", type=Path, default=Path("results"))
+    parser.add_argument("--n-iter", type=int, default=15, help="tuning aday bütçesi")
+    parser.add_argument("--n-splits", type=int, default=3, help="kronolojik CV katı sayısı")
+    parser.add_argument("--random-state", type=int, default=42, help="model ve aramanın tohumu")
+    parser.add_argument("--n-jobs", type=int, default=1, help="CV paralelliği")
+    parser.add_argument("--verbose", type=int, default=0, help="RandomizedSearchCV ayrıntı düzeyi")
     args = parser.parse_args(argv)
     try:
         _validate_options(args.n_iter, args.n_splits, args.random_state, args.n_jobs, args.verbose)
         if args.run_id is not None:
             _validate_run(args.run_id, args.scenario)
-    except ValueError as error:
+        if args.mode == "check":
+            print(json.dumps(check_data(args.scenario, data_dir=args.data_dir, n_splits=args.n_splits),
+                             ensure_ascii=False, indent=2))
+            return
+        if args.run_id is None:
+            parser.error("baseline ve tune için --run-id zorunlu.")
+        run_training(
+            args.scenario, args.mode, preprocessor=_CLI_PREPROCESSOR,
+            preprocessing_version="common_fold_preprocessor", run_id=args.run_id,
+            data_dir=args.data_dir, artifacts_dir=args.artifacts_dir, output_dir=args.output_dir,
+            n_iter=args.n_iter, n_splits=args.n_splits, random_state=args.random_state,
+            n_jobs=args.n_jobs, verbose=args.verbose, progress=lambda message: print(message, flush=True),
+        )
+    except (ImportError, OSError, ValueError, TypeError) as error:
         parser.error(str(error))
-    if args.mode != "check":
-        parser.error("Ortak Transformer CLI'ya bağlanana kadar yalnızca check modu kullanılabilir.")
-    print(json.dumps(check_data(args.scenario, data_dir=args.data_dir, n_splits=args.n_splits),
-                     ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

@@ -188,6 +188,42 @@ class XGBoostCommonPreprocessorTests(unittest.TestCase):
         self.assertTrue(np.isfinite(result.raw_predictions).all())
         np.testing.assert_array_equal(result.evaluation_predictions, result.raw_predictions.clip(0))
 
+    def test_explanations_enforce_the_saved_raw_schema(self):
+        pipeline = train_baseline_pipeline(
+            self.train, self.validation, self.preprocessor, model_params={"n_estimators": 2},
+        ).pipeline
+        X, y = self.validation.X, self.validation.y
+        names = self.train.feature_names
+        for explain in (
+            lambda data, names=None: compute_permutation_importance(
+                pipeline, data, y, feature_names=names, n_repeats=1,
+            ),
+            lambda data, names=None: compute_shap_analysis(pipeline, data, input_feature_names=names),
+        ):
+            explain(X)
+            explain(X.to_numpy(), names)
+            for invalid, explicit in (
+                (X.iloc[:, ::-1], None), (X.iloc[:, ::-1], names[::-1]),
+                (X.iloc[:, :-1], None), (X.assign(extra=0), None),
+                (X.set_axis([names[0]] * len(names), axis=1), None),
+                (X.to_numpy(), None), (X, names[::-1]),
+                (X.rename(columns={"SO2": "PM2.5"}), None),
+            ):
+                with self.subTest(columns=getattr(invalid, "columns", None), names=explicit):
+                    with self.assertRaises(ValueError):
+                        explain(invalid, explicit)
+        correct = compute_shap_analysis(
+            pipeline, X, background=self.train.X, background_split="train",
+        )
+        self.assertTrue(correct.additivity_passed)
+        with self.assertRaisesRegex(ValueError, "sırası"):
+            compute_shap_analysis(
+                pipeline, X, background=self.train.X.iloc[:, ::-1], background_split="train",
+            )
+        pipeline[0].feature_names_in_ = np.array(names[::-1])
+        with self.assertRaisesRegex(ValueError, "Kayıtlı ham"):
+            compute_gain_importance(pipeline)
+
     def test_joblib_pipeline_in_new_python_process(self):
         result = train_baseline_pipeline(
             self.train, self.validation, self.preprocessor, model_params={"n_estimators": 3},
@@ -202,6 +238,9 @@ class XGBoostCommonPreprocessorTests(unittest.TestCase):
             joblib.dump(self.validation.X, frame)
             restored = load_model_artifact(run_id, artifacts_dir=directory)
             np.testing.assert_array_equal(restored.predict(self.validation.X), result.raw_predictions)
+            self.assertEqual(restored._raw_feature_names, self.train.feature_names)
+            with self.assertRaises(ValueError):
+                compute_shap_analysis(restored, self.validation.X.iloc[:, ::-1])
             process = subprocess.run(
                 [sys.executable, "-B", "-c",
                  "import json, joblib, sys; "

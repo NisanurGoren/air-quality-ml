@@ -3,8 +3,10 @@ import os
 import subprocess
 import sys
 import unittest
+from contextlib import redirect_stdout
 from functools import partial
 from hashlib import sha256
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -14,12 +16,13 @@ import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score, root_mean_squared_error
 
+from air_quality.features.fold_preprocessor import FoldPreprocessor
 from air_quality.models.xgboost import run_real_data as runner
 from air_quality.models.xgboost.cv import build_time_series_cv
 from air_quality.models.xgboost.data_integration import (
     DATA_VERSION, MISSING_INDICATORS, NUMERIC_PREDICTORS, WIND_MISSING, _FEATURES, load_split,
 )
-from air_quality.models.xgboost.evaluation import evaluate_air_quality
+from air_quality.models.xgboost.evaluation import evaluate_air_quality, evaluate_by_station_and_hour
 from air_quality.models.xgboost.exports import _json_text, load_model_artifact
 from air_quality.models.xgboost.feature_importance import (
     compute_gain_importance, compute_permutation_importance,
@@ -158,6 +161,114 @@ class XGBoostEndToEndTests(unittest.TestCase):
             pd.read_csv(self.results / "predictions" / f"{run_id}_validation.csv", float_precision="round_trip"),
             pd.read_csv(self.results / "predictions" / f"{run_id}_validation_raw.csv", float_precision="round_trip"),
         )
+
+    def test_production_cli_uses_shared_transformer_for_baseline_and_tuning(self):
+        self.hours = pd.date_range(self.hours[0], periods=37, freq="h")
+        pd.DataFrame({
+            "datetime": self.hours, "split": ["train"] * 12 + ["validation"] * 24 + ["test"],
+        }).to_csv(self.data / "split_manifest.csv", index=False)
+        contract_path = self.data / "tuning_contract_manifest.json"
+        contract = json.loads(contract_path.read_text("utf-8"))
+        contract["row_counts"]["validation"] = 48
+        contract_path.write_text(json.dumps(contract), encoding="utf-8")
+        self.write_split("val", "validation", list(range(12, 36)))
+        original_fit = FoldPreprocessor.fit
+        train = runner.load_split("S2", "train", directory=self.data)
+        validation = runner.load_split("S2", "validation", directory=self.data)
+        folds = build_time_series_cv(train.metadata, train.train_manifest, n_splits=2)
+        fit_rows = []
+
+        def record(transformer, X, y=None):
+            self.assertFalse(transformer.scale)
+            self.assertEqual(tuple(transformer.feature_list), train.feature_names)
+            fit_rows.append(tuple(X.index))
+            return original_fit(transformer, X, y)
+
+        for mode in ("baseline", "tune"):
+            run_id = f"xgboost_S2_cli_{mode}"
+            fit_rows.clear()
+            self.parquet_reads.clear()
+            with (
+                patch.object(FoldPreprocessor, "fit", record),
+                redirect_stdout(StringIO()) as stdout,
+            ):
+                runner.main([
+                    "--scenario", "S2", "--mode", mode, "--run-id", run_id,
+                    "--data-dir", str(self.data), "--artifacts-dir", str(self.artifacts),
+                    "--output-dir", str(self.results), "--n-iter", "1", "--n-splits", "2",
+                    "--random-state", "13", "--verbose", "1",
+                ])
+            self.assertEqual(len(self.parquet_reads), 8)
+            self.assertEqual(len(set(self.parquet_reads)), 8)
+            self.assertEqual(fit_rows, (
+                [tuple(train.X.index[a]) for a, _ in folds] if mode == "tune" else []
+            ) + [tuple(train.X.index)])
+            self.assertIn(run_id, stdout.getvalue())
+            self.assertIn("Deney tamamlandı", stdout.getvalue())
+            self.assertIn("validation_raw.csv", stdout.getvalue())
+
+            estimator = load_model_artifact(run_id, artifacts_dir=self.artifacts)
+            folder = self.artifacts / run_id
+            metadata = json.loads((folder / "metadata.json").read_text("utf-8"))
+            experiment = metadata["experiment"]
+            preprocessor = experiment["preprocessor"]
+            self.assertEqual(preprocessor["class"], "FoldPreprocessor")
+            self.assertEqual(preprocessor["module"], FoldPreprocessor.__module__)
+            self.assertEqual(preprocessor["params"], {"feature_list": list(train.feature_names), "scale": False})
+            source = Path(sys.modules[FoldPreprocessor.__module__].__file__)
+            self.assertEqual(preprocessor["local_source_sha256"], sha256(source.read_bytes()).hexdigest())
+            self.assertEqual(experiment["model_random_state"], 13)
+            self.assertTrue(experiment["class_metrics_provisional"])
+            self.assertEqual(estimator._raw_feature_names, train.feature_names)
+            self.assertEqual((folder / "cv_results.csv").exists(), mode == "tune")
+            if mode == "tune":
+                self.assertEqual(experiment["search_settings"]["evaluated_candidates"], 1)
+                self.assertEqual(len(pd.read_csv(folder / "cv_results.csv")), 1)
+
+            metrics, predictions, raw = self.read_exports(run_id)
+            self.assertEqual(list(predictions), [
+                "station", "timestamp", "y_true", "y_pred", "level_true", "level_pred",
+            ])
+            np.testing.assert_allclose(predictions.y_pred, estimator.predict(validation.X).clip(0))
+            np.testing.assert_allclose(predictions.y_true, validation.y)
+            np.testing.assert_allclose(raw.y_pred_raw, estimator.predict(validation.X))
+            self.assertAlmostEqual(metrics["regression_metrics"]["rmse"],
+                                   root_mean_squared_error(predictions.y_true, predictions.y_pred))
+            self.assertEqual(metrics["air_quality_metrics"]["accuracy"],
+                             evaluate_air_quality(predictions.y_true, predictions.y_pred)["accuracy"])
+            rolling = compute_rolling_averages(
+                predictions, predictions.y_true, predictions.y_pred, time_column="timestamp", split="validation",
+            )
+            self.assertEqual(len(rolling), len(predictions))
+            self.assertEqual(int(rolling.is_valid.sum()), 2)
+            np.testing.assert_allclose(
+                rolling.loc[rolling.is_valid, "y_pred_24h"],
+                predictions.groupby("station").y_pred.mean(),
+            )
+            groups = evaluate_by_station_and_hour(
+                predictions, predictions.y_true, predictions.y_pred, time_column="timestamp",
+            )
+            self.assertTrue(all(group.n_samples.sum() == len(predictions) for group in groups))
+
+            names = experiment["transformed_feature_names"]
+            self.assertCountEqual(compute_gain_importance(estimator).feature, names)
+            importance = compute_permutation_importance(estimator, validation.X, validation.y, n_repeats=1)
+            self.assertCountEqual(importance.importance.feature, train.feature_names)
+            explanation = compute_shap_analysis(estimator, validation.X, sample_size=2)
+            self.assertEqual(list(explanation.feature_names), names)
+            self.assertTrue(explanation.additivity_passed)
+            with self.assertRaises(ValueError):
+                compute_shap_analysis(estimator, validation.X.iloc[:, ::-1])
+            frame = self.root / "validation.json"
+            validation.X.to_json(frame, orient="split")
+            process = subprocess.run([
+                sys.executable, "-B", "-c",
+                "import joblib, json, pandas as pd, sys; "
+                "x = pd.read_json(sys.argv[2], orient='split'); "
+                "print(json.dumps(joblib.load(sys.argv[1]).predict(x).tolist()))",
+                str(folder / "model.joblib"), str(frame),
+            ], check=True, capture_output=True, text=True)
+            np.testing.assert_array_equal(json.loads(process.stdout), estimator.predict(validation.X))
 
     def test_baseline_explanations_nine_graphs_and_fresh_process_restore(self):
         train = runner.load_split("S1", "train", directory=self.data)

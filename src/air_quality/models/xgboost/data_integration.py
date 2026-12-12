@@ -3,6 +3,7 @@
 import json
 from dataclasses import dataclass
 from hashlib import file_digest, sha256
+from importlib import import_module
 from pathlib import Path
 
 import numpy as np
@@ -194,6 +195,10 @@ def load_split(
     """
     if scenario not in _FEATURES or split not in ("train", "validation"):
         raise ValueError("Yalnızca S1/S2 ve train/validation desteklenir.")
+    try:
+        import_module("pyarrow")
+    except ImportError as error:
+        raise ImportError("S1/S2 Parquet verisini okumak için etkin Python ortamında PyArrow gerekli.") from error
     root = Path(directory)
     source_sha256 = {}
     contract_bytes = (root / _CONTRACT_FILE).read_bytes()

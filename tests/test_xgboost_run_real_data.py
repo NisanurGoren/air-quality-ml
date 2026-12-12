@@ -15,7 +15,7 @@ import pandas as pd
 from scipy.stats import randint
 from sklearn.preprocessing import StandardScaler
 
-from air_quality.models.xgboost.data_integration import DATA_VERSION, LoadedSplit
+from air_quality.models.xgboost.data_integration import DATA_VERSION, LoadedSplit, load_split
 from air_quality.models.xgboost.exports import save_evaluation_outputs
 from air_quality.models.xgboost.model import build_model
 from air_quality.models.xgboost.optimization import DEFAULT_PARAM_DISTRIBUTIONS
@@ -88,21 +88,36 @@ class XGBoostRealDataRunnerTests(unittest.TestCase):
         self.assertEqual([call.args[1] for call in self.loader.call_args_list], ["train", "validation"])
         self.assertEqual(list(self.root.iterdir()), [])
 
-    def test_cli_rejects_bad_arguments_and_training_without_transformer(self):
+    def test_cli_rejects_bad_arguments_and_training_without_run_id(self):
         for args, message in (
             (["--scenario", "S3"], "invalid choice"),
             (["--scenario", "S1", "--mode", "test"], "invalid choice"),
             (["--scenario", "S1", "--n-splits", "1"], "n_splits"),
             (["--scenario", "S1", "--n-jobs", "0"], "n_jobs"),
             (["--scenario", "S1", "--run-id", "xgboost_S2_invalid"], "scenario"),
-            (["--scenario", "S1", "--mode", "baseline"], "Ortak Transformer"),
-            (["--scenario", "S1", "--mode", "tune"], "Ortak Transformer"),
+            (["--scenario", "S1", "--mode", "baseline"], "--run-id zorunlu"),
+            (["--scenario", "S1", "--mode", "tune"], "--run-id zorunlu"),
         ):
             with self.subTest(args=args), redirect_stderr(io.StringIO()) as stderr:
                 with self.assertRaises(SystemExit) as error:
                     main(args)
                 self.assertEqual(error.exception.code, 2)
                 self.assertIn(message, stderr.getvalue())
+        self.loader.assert_not_called()
+
+    def test_missing_pyarrow_has_an_actionable_error(self):
+        with patch(
+            "air_quality.models.xgboost.data_integration.import_module",
+            side_effect=ModuleNotFoundError("pyarrow"),
+        ):
+            with self.assertRaisesRegex(ImportError, "etkin Python ortamında PyArrow"):
+                load_split("S1", "train", directory=self.root)
+
+    def test_noninteger_training_options_fail_before_loading(self):
+        for params in ({"n_iter": 1.5}, {"n_splits": True}, {"random_state": "42"},
+                       {"n_jobs": False}, {"verbose": None}):
+            with self.subTest(params=params), self.assertRaisesRegex(ValueError, "tam sayı"):
+                self.run_baseline(**params)
         self.loader.assert_not_called()
 
     def test_baseline_outputs_clipped_metrics_raw_diagnostics_and_metadata(self):
@@ -196,6 +211,8 @@ class XGBoostRealDataRunnerTests(unittest.TestCase):
             ({1: [2]}, "adları metin"),
             ({"unknown": [2]}, "Bilinmeyen"),
             ({"n_jobs": [2]}, "değiştirilemez"),
+            ({"random_state": [7]}, "değiştirilemez"),
+            ({"seed": [7]}, "değiştirilemez"),
         ):
             with self.subTest(space=space), patch.object(StandardScaler, "fit") as fit:
                 with self.assertRaisesRegex(ValueError, message):

@@ -13,7 +13,7 @@ from .cv import _read_hours
 from .data_integration import LoadedSplit
 from .evaluation import _station_hours, evaluate_regression
 from .exports import _check_estimator
-from .feature_importance import _booster_feature_names, _feature_name_getter
+from .feature_importance import _booster_feature_names, _feature_name_getter, _METADATA_COLUMNS
 from .model import build_model
 from .optimization import optimize_hyperparameters
 from .prediction_policy import PredictionPolicy, apply_prediction_policy
@@ -80,6 +80,8 @@ def validate_split_pair(train: LoadedSplit, validation: LoadedSplit) -> None:
             raise ValueError(f"Train ve validation {attribute} alanları uyuşmuyor.")
     if train.prediction_policy != "clip_zero":
         raise ValueError("Ortak veri sözleşmesi clip_zero tahmin politikasını gerektirir.")
+    if _METADATA_COLUMNS.intersection(train.feature_names):
+        raise ValueError("Metadata ve hedef sütunları model girdilerine dahil edilmemeli.")
     if not train.train_manifest.equals(validation.train_manifest):
         raise ValueError("Train saat manifestoları uyuşmuyor.")
     train_manifest_hours = _read_hours(train.train_manifest, "datetime", "Train manifestosu")
@@ -90,6 +92,8 @@ def validate_split_pair(train: LoadedSplit, validation: LoadedSplit) -> None:
     for data in (train, validation):
         if data.y.ndim != 1 or not (0 < len(data.X) == len(data.y) == len(data.metadata)):
             raise ValueError(f"{data.split} X, y ve metadata satır sayıları uyuşmuyor.")
+        if data.y.dtype.kind not in "iuf" or not np.isfinite(data.y).all() or (data.y < 0).any():
+            raise ValueError(f"{data.split} hedefleri sonlu ve negatif olmayan sayılar olmalı.")
         if tuple(data.X.columns) != data.feature_names:
             raise ValueError(f"{data.split} özellik sırası sözleşmeyle uyuşmuyor.")
         stations, hours = _station_hours(data.metadata, "datetime")
@@ -140,9 +144,9 @@ def _evaluate_pipeline(
     best_params: dict | None = None,
     cv_results: Mapping | None = None,
 ) -> PipelineResult:
-    names = get_transformed_feature_names(pipeline, train.X)
     # Bazı ön işleyiciler feature_names_in_ alanını saklamaz.
     pipeline._raw_feature_names = train.feature_names
+    names = get_transformed_feature_names(pipeline, train.X)
     start = perf_counter()
     predictions = pipeline.predict(validation.X)
     prediction_seconds = perf_counter() - start
