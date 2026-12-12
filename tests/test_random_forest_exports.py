@@ -132,6 +132,9 @@ class RandomForestExportTests(unittest.TestCase):
             manifest=cls.manifest,
             timestamps=pd.DatetimeIndex(timestamps),
             preprocessor=FoldPreprocessor(features, scale=False),
+            train_manifest_hours=(
+                pd.DatetimeIndex(hours) if split == "train" else None
+            ),
         )
 
     def test_baseline_exports_pipeline_metadata_metrics_and_aligned_csv(self):

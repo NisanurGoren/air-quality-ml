@@ -17,6 +17,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.utils.validation import check_is_fitted
 
 from air_quality.features.fold_preprocessor import FoldPreprocessor
+from air_quality.models.random_forest.cv import hourly_time_splits
 from air_quality.models.random_forest.data_integration import (
     DATA_VERSION,
     RandomForestDataBundle,
@@ -102,6 +103,9 @@ class RandomForestRealDataRunnerTests(unittest.TestCase):
             manifest=selected_manifest,
             timestamps=pd.DatetimeIndex(times),
             preprocessor=FoldPreprocessor(features, scale=False),
+            train_manifest_hours=(
+                pd.DatetimeIndex(hours) if split == "train" else None
+            ),
         )
 
     def test_parser_defaults_and_valid_cli_arguments(self):
@@ -187,7 +191,22 @@ class RandomForestRealDataRunnerTests(unittest.TestCase):
         self.assertEqual(plan["validation_rows"], len(self.validation.X))
         self.assertEqual(plan["pretransform_features"], len(self.s1_features))
         self.assertEqual(len(plan["metadata"]["cv"]["folds"]), 2)
+        self.assertEqual(plan["metadata"]["cv"]["random_state"], 42)
         self.assertEqual(plan["n_iter"], 2)
+
+    def test_tuning_and_dry_run_require_full_train_manifest(self):
+        train_without_manifest = replace(self.train, train_manifest_hours=None)
+        with self.assertRaisesRegex(ValueError, "complete train manifest"):
+            run_tuning(train_without_manifest, self.validation, "S1")
+
+        with patch(
+            "air_quality.models.random_forest.run_real_data.load_random_forest_data",
+            side_effect=lambda directory, scenario, split: (
+                train_without_manifest if split == "train" else self.validation
+            ),
+        ):
+            with self.assertRaisesRegex(ValueError, "complete train manifest"):
+                dry_run("unused", "S1", "tune")
 
     def test_dry_run_cli_prints_plan_without_training(self):
         with patch(
@@ -471,7 +490,51 @@ class RandomForestRealDataRunnerTests(unittest.TestCase):
         expected = np.clip(result["model"].predict(self.validation.X), 0.0, None)
         np.testing.assert_allclose(result["predictions"], expected)
         self._assert_metrics_match(result["metrics"], self.validation.y, expected)
-        self.assertEqual(result["metadata"]["cv"]["behavior"], "observed_train_timestamps (temporary)")
+        self.assertEqual(
+            result["metadata"]["cv"]["behavior"],
+            "full_training_manifest_hours_mapped_to_observed_rows",
+        )
+        self.assertEqual(
+            result["metadata"]["cv"]["cv_method"],
+            "TimeSeriesSplit_on_full_train_manifest",
+        )
+        self.assertEqual(result["metadata"]["cv"]["random_state"], 11)
+
+        with patch(
+            "air_quality.models.random_forest.run_real_data.load_random_forest_data",
+            side_effect=lambda directory, scenario, split: (
+                self.train if split == "train" else self.validation
+            ),
+        ):
+            plan = dry_run(
+                "unused",
+                "S1",
+                "tune",
+                n_iter=2,
+                n_splits=2,
+                random_state=11,
+                model_params={"random_state": 11},
+            )
+        self.assertEqual(plan["metadata"]["cv"]["random_state"], 11)
+        self.assertEqual(
+            plan["metadata"]["cv"]["folds"],
+            result["metadata"]["cv"]["folds"],
+        )
+        expected_splits = hourly_time_splits(
+            self.train.timestamps,
+            self.train.train_manifest_hours,
+            n_splits=2,
+        )
+        for expected, actual, fold_metadata in zip(
+            expected_splits,
+            result["search"].cv,
+            result["metadata"]["cv"]["folds"],
+            strict=True,
+        ):
+            np.testing.assert_array_equal(actual[0], expected[0])
+            np.testing.assert_array_equal(actual[1], expected[1])
+            self.assertEqual(fold_metadata["train_rows"], len(expected[0]))
+            self.assertEqual(fold_metadata["validation_rows"], len(expected[1]))
 
     def test_rejects_different_scenarios_and_incompatible_contracts(self):
         s2_validation = self._bundle(

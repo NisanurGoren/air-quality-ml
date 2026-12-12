@@ -31,6 +31,7 @@ class RandomForestDataBundle:
     manifest: dict
     timestamps: pd.DatetimeIndex
     preprocessor: FoldPreprocessor
+    train_manifest_hours: pd.DatetimeIndex | None = None
 
 
 def feature_order_hash(feature_list) -> str:
@@ -97,6 +98,24 @@ def load_random_forest_data(directory, scenario: str, split: str):
     X, y, keys, contract = load_split(directory, scenario, split)
     preprocessor = build_preprocessor(scenario, contract)
     timestamps = pd.DatetimeIndex(keys["datetime"])
+    train_manifest_hours = None
+    if split == "train":
+        split_manifest = pd.read_csv(Path(directory) / "split_manifest.csv")
+        split_manifest["datetime"] = pd.to_datetime(
+            split_manifest["datetime"], errors="raise"
+        )
+        train_rows = split_manifest["split"].eq("train")
+        train_manifest_hours = pd.DatetimeIndex(
+            split_manifest.loc[train_rows, "datetime"]
+        )
+        if not train_manifest_hours.is_unique:
+            raise ValueError("Train manifest hours must be unique.")
+        if train_manifest_hours.hasnans:
+            raise ValueError("Train manifest hours must not contain NaT.")
+        if train_manifest_hours.tz is not None:
+            raise ValueError("Train manifest hours must be timezone-naive.")
+        if not train_manifest_hours.equals(train_manifest_hours.floor("h")):
+            raise ValueError("Train manifest hours must be aligned to exact hours.")
     return RandomForestDataBundle(
         X=X,
         y=y,
@@ -104,6 +123,7 @@ def load_random_forest_data(directory, scenario: str, split: str):
         manifest=contract,
         timestamps=timestamps,
         preprocessor=preprocessor,
+        train_manifest_hours=train_manifest_hours,
     )
 
 
@@ -158,9 +178,17 @@ def validate_cv_splits(
     *,
     n_splits: int = 3,
     gap_hours: int = 0,
-) -> list[tuple[np.ndarray, np.ndarray]]:
+    manifest_hours=None,
+    train_manifest=None,
+    return_metadata: bool = False,
+) -> list[tuple[np.ndarray, np.ndarray]] | tuple[
+    list[tuple[np.ndarray, np.ndarray]], list[dict]
+]:
     return hourly_time_splits(
         timestamps,
+        manifest_hours=manifest_hours,
+        train_manifest=train_manifest,
         n_splits=n_splits,
         gap_hours=gap_hours,
+        return_metadata=return_metadata,
     )

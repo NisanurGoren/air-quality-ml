@@ -101,6 +101,14 @@ def _validate_bundle_pair(
             raise ValueError(f"{split} istasyon-saat anahtarları benzersiz olmalı.")
         if "split" in bundle.keys and not bundle.keys["split"].eq(split).all():
             raise ValueError(f"{split} keys yanlış split etiketi içeriyor.")
+    if train.train_manifest_hours is not None and (
+        train.train_manifest_hours.hasnans
+        or train.train_manifest_hours.tz is not None
+        or not train.train_manifest_hours.equals(
+            train.train_manifest_hours.floor("h")
+        )
+    ):
+        raise ValueError("Eğitim manifestosu saatleri geçerli tam saatler olmalı.")
 
     y_train = _validate_target(train.y, "y_train", min_samples=1)
     y_validation = _validate_target(validation.y, "y_validation", min_samples=2)
@@ -109,26 +117,14 @@ def _validate_bundle_pair(
     return y_train, y_validation, features
 
 
-def _fold_boundaries(
-    timestamps: pd.DatetimeIndex,
-    splits: list[tuple[np.ndarray, np.ndarray]],
-) -> list[dict[str, Any]]:
-    folds = []
-    for fold_number, (train_indices, validation_indices) in enumerate(splits, start=1):
-        train_times = timestamps.take(train_indices)
-        validation_times = timestamps.take(validation_indices)
-        folds.append({
-            "fold": fold_number,
-            "train_start": train_times.min().isoformat(),
-            "train_end": train_times.max().isoformat(),
-            "train_rows": int(len(train_indices)),
-            "train_unique_hours": int(train_times.nunique()),
-            "validation_start": validation_times.min().isoformat(),
-            "validation_end": validation_times.max().isoformat(),
-            "validation_rows": int(len(validation_indices)),
-            "validation_unique_hours": int(validation_times.nunique()),
-        })
-    return folds
+def _required_train_manifest_hours(
+    train: RandomForestDataBundle,
+) -> pd.DatetimeIndex:
+    if train.train_manifest_hours is None:
+        raise ValueError(
+            "Random Forest tuning requires the complete train manifest hours."
+        )
+    return train.train_manifest_hours
 
 
 def _experiment_metadata(
@@ -256,11 +252,20 @@ def run_tuning(
 ) -> dict[str, Any]:
     """Tune on chronological train folds, then evaluate the refitted best model."""
     y_train, y_validation, features = _validate_bundle_pair(train, validation, scenario)
+    train_manifest_hours = _required_train_manifest_hours(train)
+    cv_splits, cv_folds = validate_cv_splits(
+        train.timestamps,
+        n_splits=n_splits,
+        gap_hours=gap_hours,
+        manifest_hours=train_manifest_hours,
+        return_metadata=True,
+    )
     search_started = perf_counter()
     search = tune_model(
         train.X,
         y_train,
         train.timestamps,
+        cv_splits=cv_splits,
         preprocessor=train.preprocessor,
         model_params=model_params,
         param_distributions=param_distributions,
@@ -280,10 +285,14 @@ def run_tuning(
     metrics["training_seconds"] = float(search.refit_time_)
     metrics["prediction_seconds"] = prediction_seconds
     cv = {
+        "cv_method": "TimeSeriesSplit_on_full_train_manifest",
+        "manifest_axis": "train_split_manifest_datetime",
         "n_splits": n_splits,
         "gap_hours": gap_hours,
-        "behavior": "observed_train_timestamps (temporary)",
-        "folds": _fold_boundaries(train.timestamps, search.cv),
+        "random_state": random_state,
+        "total_manifest_hours": int(len(train_manifest_hours)),
+        "behavior": "full_training_manifest_hours_mapped_to_observed_rows",
+        "folds": cv_folds,
         "cv_rmse": float(-search.best_score_),
     }
     estimator = model.named_steps["model"]
@@ -399,6 +408,7 @@ def dry_run(
     n_iter: int = 8,
     n_splits: int = 3,
     gap_hours: int = 0,
+    random_state: int = 42,
     n_jobs: int = 1,
     model_params: dict[str, Any] | None = None,
     run_id: str | None = None,
@@ -426,16 +436,29 @@ def dry_run(
 
     cv = None
     if mode == "tune":
-        splits = validate_cv_splits(
+        train_manifest_hours = _required_train_manifest_hours(train)
+        if (
+            model_params is not None
+            and "random_state" in model_params
+            and model_params["random_state"] != random_state
+        ):
+            raise ValueError("model_params random_state must match random_state.")
+        _, cv_folds = validate_cv_splits(
             train.timestamps,
             n_splits=n_splits,
             gap_hours=gap_hours,
+            manifest_hours=train_manifest_hours,
+            return_metadata=True,
         )
         cv = {
+            "cv_method": "TimeSeriesSplit_on_full_train_manifest",
+            "manifest_axis": "train_split_manifest_datetime",
             "n_splits": n_splits,
             "gap_hours": gap_hours,
-            "behavior": "observed_train_timestamps (temporary)",
-            "folds": _fold_boundaries(train.timestamps, splits),
+            "random_state": random_state,
+            "total_manifest_hours": int(len(train_manifest_hours)),
+            "behavior": "full_training_manifest_hours_mapped_to_observed_rows",
+            "folds": cv_folds,
         }
 
     planned_model_params = build_model(**(model_params or {})).get_params()

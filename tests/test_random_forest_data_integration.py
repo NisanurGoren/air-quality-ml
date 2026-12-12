@@ -282,6 +282,14 @@ class RandomForestDataIntegrationTests(unittest.TestCase):
 
             self.assertIsNot(s1.preprocessor, s2.preprocessor)
             self.assertIsNot(s1.preprocessor, clone(s1.preprocessor))
+            pd.testing.assert_index_equal(
+                s1.train_manifest_hours,
+                s2.train_manifest_hours,
+            )
+            pd.testing.assert_index_equal(
+                s1.train_manifest_hours,
+                pd.date_range("2026-01-01", periods=4, freq="h", name="datetime"),
+            )
 
     def test_real_data_loading_does_not_open_test_parquets(self):
         with TemporaryDirectory() as directory:

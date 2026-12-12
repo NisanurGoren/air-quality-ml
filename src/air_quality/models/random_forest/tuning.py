@@ -96,12 +96,15 @@ def tune_model(
     y_train: ArrayLike,
     timestamps: Any,
     *,
+    manifest_hours: Any = None,
+    train_manifest: Any = None,
     preprocessor: BaseEstimator | None = None,
     model_params: Mapping[str, Any] | None = None,
     param_distributions: Mapping[str, Any] | None = None,
     n_iter: int = 8,
     n_splits: int = 3,
     gap_hours: int = 0,
+    cv_splits: list[tuple[np.ndarray, np.ndarray]] | None = None,
     random_state: int = 42,
     n_jobs: int = 1,
     verbose: int = 0,
@@ -127,11 +130,15 @@ def tune_model(
 
     y_target = _validate_target(y_train, "y_train", min_samples=1)
     check_consistent_length(X_train, y_target, timestamps)
-    cv = hourly_time_splits(
-        timestamps,
-        n_splits=n_splits,
-        gap_hours=gap_hours,
-    )
+    cv = cv_splits
+    if cv is None:
+        cv = hourly_time_splits(
+            timestamps,
+            manifest_hours=manifest_hours,
+            train_manifest=train_manifest,
+            n_splits=n_splits,
+            gap_hours=gap_hours,
+        )
 
     if param_distributions is None:
         requested_space: Mapping[str, Any] = DEFAULT_PARAM_DISTRIBUTIONS
