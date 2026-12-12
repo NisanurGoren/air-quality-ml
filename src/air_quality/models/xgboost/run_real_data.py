@@ -19,7 +19,7 @@ import pandas as pd
 from ...features.fold_preprocessor import FoldPreprocessor
 from .cv import build_time_series_cv
 from .data_integration import DEFAULT_DATA_DIR, load_split
-from .evaluation import evaluate_air_quality
+from .evaluation import CLASS_POLICIES, DEFAULT_CLASS_POLICY, ClassPolicy, _validate_class_policy, evaluate_air_quality
 from .exports import (
     _ensure_new,
     _evaluation_paths,
@@ -32,6 +32,7 @@ from .exports import (
 from .model import build_model
 from .optimization import DEFAULT_PARAM_DISTRIBUTIONS, _validate_parameter_names
 from .pipeline import PipelineResult, train_baseline_pipeline, tune_pipeline, validate_split_pair
+from .rolling_evaluation import _coverage_policy, _validate_min_periods, evaluate_rolling_averages
 
 
 _CLI_PREPROCESSOR = object()
@@ -197,6 +198,8 @@ def run_training(
     random_state: int = 42,
     n_jobs: int = 1,
     verbose: int = 0,
+    class_policy: ClassPolicy = DEFAULT_CLASS_POLICY,
+    rolling_min_periods: int | None = None,
     progress: Callable[[str], None] | None = None,
 ) -> PipelineResult:
     """Açıkça verilen ön işleyiciyle baseline veya tuning deneyini çalıştırır.
@@ -204,8 +207,8 @@ def run_training(
     Yalnızca train/validation yüklenir. n_jobs CV arama paralelliğidir.
     Tune modu JSON ile kaydedilebilen, boş olmayan list, tuple veya tek
     boyutlu NumPy dizilerini kabul eder. Dağılımlar bu akışta desteklenmez.
-    Sınıf dönüşümü mevcut XGBoost kuralını izler. 24 saatlik değerlendirme
-    ortak kapsama kararı verilene kadar ertelenir.
+    Sınıf ve rolling politikaları fit sonrasında uygulanır. 24 saatlik
+    değerlendirme yalnızca rolling_min_periods açıkça verilirse çalışır.
     """
     if mode not in ("baseline", "tune"):
         raise ValueError("Programatik eğitim modu baseline veya tune olmalı.")
@@ -219,6 +222,9 @@ def run_training(
         raise ValueError("model_params baseline, param_distributions tune moduna aittir.")
     _validate_options(n_iter, n_splits, random_state, n_jobs, verbose)
     _validate_run(run_id, scenario)
+    _validate_class_policy(class_policy)
+    if rolling_min_periods is not None:
+        _validate_min_periods(rolling_min_periods)
     if mode == "tune":
         search_space, search_metadata = _validate_search_space(param_distributions)
     artifact_root, output_root = Path(artifacts_dir), Path(output_dir)
@@ -267,7 +273,16 @@ def run_training(
             n_iter=n_iter, n_splits=n_splits, random_state=random_state, n_jobs=n_jobs, verbose=verbose,
         )
 
-    quality = evaluate_air_quality(validation.y, result.evaluation_predictions)
+    quality = evaluate_air_quality(
+        validation.y, result.evaluation_predictions, class_policy=class_policy,
+    )
+    rolling = None
+    if rolling_min_periods is not None:
+        rolling = evaluate_rolling_averages(
+            validation.metadata, validation.y, result.raw_predictions, split="validation",
+            min_periods=rolling_min_periods, prediction_policy=result.prediction_policy,
+            class_policy=class_policy,
+        )
     transformer_class = type(result.pipeline.named_steps["preprocessor"])
     model_parameters = result.pipeline.named_steps["model"].get_params()
     provenance = {
@@ -308,11 +323,15 @@ def run_training(
         } if mode == "tune" else None,
         "best_params": _parameter_values(result.best_params),
         "input_sha256": {"train": train.source_sha256, "validation": validation.source_sha256},
-        "class_conversion_status": "XGBoost eşikleri ve bir ondalığa kesme ekipçe ortaklaştırılacak.",
-        "class_conversion_policy": "truncate_to_one_decimal",
+        "class_conversion_status": "Seçilen sınıf kuralının ekip karşılaştırmasındaki kullanımı geçicidir.",
+        "class_conversion_policy": class_policy,
         "class_metrics_provisional": True,
-        "rolling_24h_status": "Ortak kapsama politikası kesinleşene kadar ertelendi.",
-        "rolling_24h_policy": "24_paired_hours_within_same_split",
+        "rolling_24h_status": (
+            "Seçilen kapsamayla hesaplandı." if rolling is not None
+            else "Minimum kapsama seçilmediği için ertelendi."
+        ),
+        "rolling_24h_policy": _coverage_policy(rolling.min_periods) if rolling is not None else None,
+        "rolling_min_periods": rolling.min_periods if rolling is not None else None,
         "optimization_includes_refit": mode == "tune",
     }
     timings = {
@@ -332,6 +351,7 @@ def run_training(
             run_id=run_id, scenario=scenario, split="validation", metadata=validation.metadata,
             y_true=validation.y, y_pred=result.evaluation_predictions,
             raw_predictions=result.raw_predictions, prediction_policy=result.prediction_policy,
+            class_policy=class_policy, rolling=rolling,
             regression_metrics=result.regression_metrics, air_quality_metrics=quality,
             experiment_metadata=experiment, output_dir=result_stage, **provenance, **timings,
         )
@@ -348,7 +368,11 @@ def run_training(
         _publish(files)
     if progress:
         progress("Deney tamamlandı — validation " + json.dumps(result.regression_metrics, ensure_ascii=False))
-        progress(f"Geçici sınıf metrikleri — accuracy={quality['accuracy']}, macro_f1={quality['macro_f1']}")
+        progress(f"Geçici sınıf metrikleri ({class_policy}) — "
+                 f"accuracy={quality['accuracy']}, macro_f1={quality['macro_f1']}")
+        if rolling is not None:
+            progress(f"24 saatlik kapsam ({rolling.min_periods}/24) — "
+                     f"{rolling.valid_windows}/{rolling.total_observations} (%{100 * rolling.coverage_ratio:.2f})")
         for _, destination in files:
             progress(f"Yazıldı — {destination}")
     return result
@@ -368,6 +392,10 @@ def main(argv=None) -> None:
     parser.add_argument("--random-state", type=int, default=42, help="model ve aramanın tohumu")
     parser.add_argument("--n-jobs", type=int, default=1, help="CV paralelliği")
     parser.add_argument("--verbose", type=int, default=0, help="RandomizedSearchCV ayrıntı düzeyi")
+    parser.add_argument("--class-policy", choices=CLASS_POLICIES, default=DEFAULT_CLASS_POLICY,
+                        help="saatlik ve 24 saatlik sınıf dönüşümü")
+    parser.add_argument("--rolling-min-periods", type=int, choices=range(1, 25), metavar="1–24",
+                        help="24 saatlik değerlendirmeyi açar ve minimum eşleşmiş saat sayısını belirler")
     args = parser.parse_args(argv)
     try:
         _validate_options(args.n_iter, args.n_splits, args.random_state, args.n_jobs, args.verbose)
@@ -385,6 +413,7 @@ def main(argv=None) -> None:
             data_dir=args.data_dir, artifacts_dir=args.artifacts_dir, output_dir=args.output_dir,
             n_iter=args.n_iter, n_splits=args.n_splits, random_state=args.random_state,
             n_jobs=args.n_jobs, verbose=args.verbose, progress=lambda message: print(message, flush=True),
+            class_policy=args.class_policy, rolling_min_periods=args.rolling_min_periods,
         )
     except (ImportError, OSError, ValueError, TypeError) as error:
         parser.error(str(error))

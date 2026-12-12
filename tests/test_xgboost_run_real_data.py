@@ -97,6 +97,8 @@ class XGBoostRealDataRunnerTests(unittest.TestCase):
             (["--scenario", "S1", "--run-id", "xgboost_S2_invalid"], "scenario"),
             (["--scenario", "S1", "--mode", "baseline"], "--run-id zorunlu"),
             (["--scenario", "S1", "--mode", "tune"], "--run-id zorunlu"),
+            (["--scenario", "S1", "--class-policy", "unknown"], "invalid choice"),
+            (["--scenario", "S1", "--rolling-min-periods", "25"], "invalid choice"),
         ):
             with self.subTest(args=args), redirect_stderr(io.StringIO()) as stderr:
                 with self.assertRaises(SystemExit) as error:
@@ -104,6 +106,55 @@ class XGBoostRealDataRunnerTests(unittest.TestCase):
                 self.assertEqual(error.exception.code, 2)
                 self.assertIn(message, stderr.getvalue())
         self.loader.assert_not_called()
+
+    def test_cli_passes_evaluation_policies(self):
+        with patch("air_quality.models.xgboost.run_real_data.run_training") as train:
+            main([
+                "--scenario", "S1", "--mode", "baseline", "--run-id", "xgboost_S1_cli",
+                "--class-policy", "shared_upper_inclusive", "--rolling-min-periods", "18",
+            ])
+        self.assertEqual(train.call_args.kwargs["class_policy"], "shared_upper_inclusive")
+        self.assertEqual(train.call_args.kwargs["rolling_min_periods"], 18)
+
+    def test_evaluation_policies_do_not_change_tuning_or_hourly_regression(self):
+        hours = pd.date_range(self.validation.metadata.datetime.iloc[0], periods=24, freq="h")
+        self.validation = replace(
+            self.validation, y=np.full(24, 9.05), X=pd.DataFrame({"value": np.arange(24.0)}),
+            metadata=pd.DataFrame({"station": "A", "datetime": hours, "split": "validation"}),
+        )
+        outputs = []
+        for name, class_policy, minimum in (
+            ("legacy", "truncate_to_one_decimal", 24), ("shared", "shared_upper_inclusive", 18),
+        ):
+            run_id = f"xgboost_S1_{name}"
+            progress = []
+            result = run_training(
+                "S1", "tune", preprocessor=StandardScaler(), preprocessing_version="synthetic-v1",
+                run_id=run_id, artifacts_dir=self.artifacts, output_dir=self.results,
+                param_distributions={"n_estimators": [2, 3]}, n_iter=2, n_splits=2,
+                class_policy=class_policy, rolling_min_periods=minimum, progress=progress.append,
+            )
+            metrics = json.loads((self.results / "metrics" / f"{run_id}_validation.json").read_text("utf-8"))
+            artifact = json.loads((self.artifacts / run_id / "metadata.json").read_text("utf-8"))
+            self.assertEqual(metrics["policies"]["class_conversion"], class_policy)
+            self.assertEqual(metrics["rolling_24h"]["valid_windows"], 25 - minimum)
+            self.assertEqual(metrics["rolling_24h"]["min_periods"], minimum)
+            self.assertEqual(artifact["experiment"]["rolling_min_periods"], minimum)
+            self.assertEqual(artifact["experiment"]["class_conversion_policy"], class_policy)
+            self.assertTrue(artifact["experiment"]["class_metrics_provisional"])
+            self.assertTrue(any(class_policy in message for message in progress))
+            self.assertTrue(any(f"{minimum}/24" in message for message in progress))
+            outputs.append((result, artifact, metrics))
+        (legacy, legacy_artifact, legacy_metrics), (shared, shared_artifact, shared_metrics) = outputs
+        self.assertEqual(legacy_artifact["model_parameters"], shared_artifact["model_parameters"])
+        self.assertEqual(legacy.best_params, shared.best_params)
+        self.assertEqual(legacy.best_cv_rmse, shared.best_cv_rmse)
+        np.testing.assert_array_equal(legacy.cv_results["mean_test_score"], shared.cv_results["mean_test_score"])
+        np.testing.assert_array_equal(legacy.raw_predictions, shared.raw_predictions)
+        np.testing.assert_array_equal(legacy.evaluation_predictions, shared.evaluation_predictions)
+        self.assertEqual(legacy.regression_metrics, shared.regression_metrics)
+        self.assertNotEqual(legacy_metrics["air_quality_metrics"]["confusion_matrix"],
+                            shared_metrics["air_quality_metrics"]["confusion_matrix"])
 
     def test_missing_pyarrow_has_an_actionable_error(self):
         with patch(
