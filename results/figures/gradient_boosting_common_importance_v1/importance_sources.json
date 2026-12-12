@@ -1,0 +1,27 @@
+{
+  "method": "GradientBoostingRegressor.feature_importances_",
+  "sources": {
+    "S1": {
+      "run_id": "gradient_boosting_S1_common_tuned_v1",
+      "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+      "preprocessing_version": "shared_pr11_3a1fac5_gb_v1",
+      "model_sha256": "91d9ad86f0be52573519352a16d1258a7f2ba1a859eebe0b85bbfc113a48cc84",
+      "metadata_sha256": "0d6a2a3688d4436ccfcfa790d82b71276ebf8f40153b9f3005ed3eaf64fdf2a2",
+      "transformed_features": 62
+    },
+    "S2": {
+      "run_id": "gradient_boosting_S2_common_tuned_v1",
+      "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+      "preprocessing_version": "shared_pr11_3a1fac5_gb_v1",
+      "model_sha256": "dc8c948f8630973136699edc689807863313cd6c1375341aea44629a0d2f3ee1",
+      "metadata_sha256": "556707107e4850cdbd10fc78d1e112085473cd2b16f8608ef08a95fa60ff7161",
+      "transformed_features": 100
+    }
+  },
+  "notes": [
+    "Training-derived impurity reduction; not a causal or permutation importance estimate.",
+    "One-hot station/wd columns are summed to their original variable; wd_missing stays separate.",
+    "No fit, predict, raw data, validation CSV, or test data access.",
+    "Recorded preprocessing versions are preserved; no equivalence to a newer protocol is claimed."
+  ]
+}
