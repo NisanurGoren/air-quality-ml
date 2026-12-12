@@ -1,0 +1,47 @@
+{
+  "method": "grouped permutation after fitted preprocessing",
+  "sample_size": 2000,
+  "n_repeats": 5,
+  "random_state": 42,
+  "split": "validation",
+  "sources": {
+    "S1": {
+      "run_id": "gradient_boosting_S1_common_tuned_v1",
+      "sample_baseline_rmse": 28.778315952888292,
+      "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+      "preprocessing_version": "shared_pr11_3a1fac5_gb_v1",
+      "model_sha256": "91d9ad86f0be52573519352a16d1258a7f2ba1a859eebe0b85bbfc113a48cc84",
+      "metadata_sha256": "0d6a2a3688d4436ccfcfa790d82b71276ebf8f40153b9f3005ed3eaf64fdf2a2",
+      "validation_input_sha256": {
+        "tuning_contract_manifest.json": "fe003844cbdbe4c138bc0784e2da8b4ac058c2af3ea3da19b7c28cfc300a17f8",
+        "split_manifest.csv": "6d60ba57dc1f3731a9d2bf0d72c29c4d01bcb0d634ced9bf7dd26f99d14a6668",
+        "keys_val.parquet": "bbe46a973d1f856d20f92c6f1e9425e044cf381e89686aa01bf27578b2e7fae3",
+        "y_val.parquet": "06301c850d5b8092a62645d40e44d7e6019cd14cadae3006b436968508b0fdd1",
+        "S1_X_val_raw_pretransform.parquet": "9f9af3da81c03e0e5463e89368c11bbfb3b373c10f6632644e608e489ba11f7a"
+      }
+    },
+    "S2": {
+      "run_id": "gradient_boosting_S2_common_tuned_v1",
+      "sample_baseline_rmse": 16.705999075550434,
+      "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+      "preprocessing_version": "shared_pr11_3a1fac5_gb_v1",
+      "model_sha256": "dc8c948f8630973136699edc689807863313cd6c1375341aea44629a0d2f3ee1",
+      "metadata_sha256": "556707107e4850cdbd10fc78d1e112085473cd2b16f8608ef08a95fa60ff7161",
+      "validation_input_sha256": {
+        "tuning_contract_manifest.json": "fe003844cbdbe4c138bc0784e2da8b4ac058c2af3ea3da19b7c28cfc300a17f8",
+        "split_manifest.csv": "6d60ba57dc1f3731a9d2bf0d72c29c4d01bcb0d634ced9bf7dd26f99d14a6668",
+        "keys_val.parquet": "bbe46a973d1f856d20f92c6f1e9425e044cf381e89686aa01bf27578b2e7fae3",
+        "y_val.parquet": "06301c850d5b8092a62645d40e44d7e6019cd14cadae3006b436968508b0fdd1",
+        "S2_X_val_raw_pretransform.parquet": "8cc12624e4362a925e7194cc963655034ba1f09b1fa1453f757133fc1a8a46c8"
+      }
+    }
+  },
+  "notes": [
+    "No fit or test data access. Existing pipelines are unchanged.",
+    "Sample RMSE is not the full validation RMSE.",
+    "One-hot groups share a permutation; flags, lags and derived columns remain separate.",
+    "Correlated/time-dependent columns can form unrealistic combinations when shuffled.",
+    "This is marginal importance in transformed space, not causality or raw-input intervention.",
+    "Negative importance values are retained; std is repeat variability, not a confidence interval."
+  ]
+}
