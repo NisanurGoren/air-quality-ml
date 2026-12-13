@@ -1,0 +1,245 @@
+{
+  "split": "validation",
+  "scale": "hourly",
+  "class_policy": "shared_upper_inclusive",
+  "policy_status": "Explicit analysis setting; not an assertion of team approval.",
+  "class_order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "confusion_rows": "observed",
+  "confusion_columns": "predicted",
+  "policy_implementation": "air_quality.models.xgboost.evaluation.pm25_to_levels",
+  "evaluation_source_sha256": "34d3391fcc8579cbd08787448397f0aee23729ec32c377bee3b6fbdde4d03e7f",
+  "source_sha256": {
+    "results\\metrics\\gradient_boosting_S1_common_baseline_v1_validation.json": "6f084421879c8ef4be1def6f3e29131e755a253754a13434446212753d859898",
+    "results\\metrics\\gradient_boosting_S1_common_tuned_v1_validation.json": "6dcd78de9621b45cc1f8b3c49b504eca1c5c948bf2b220c1b4e0d5c786e0de8d",
+    "results\\predictions\\gradient_boosting_S1_common_tuned_v1_validation.csv": "1ce49fe24831d4c7709fa39b50e3dbfa07f4d94416217403af46dd187f415cb6",
+    "results\\metrics\\gradient_boosting_S2_common_baseline_v1_validation.json": "a2b8b5581d3569b700dcbab691225c682be72fff432ebfd2f31f76156b5909fa",
+    "results\\metrics\\gradient_boosting_S2_common_tuned_v1_validation.json": "ac4a780401bdfa2ad3706bf869d4b1f1fda255dac91924cfc7f647a36810174c",
+    "results\\predictions\\gradient_boosting_S2_common_tuned_v1_validation.csv": "e62b52e5e311542453c033209eae5e727339d13c9163b22242dd53ad3f00c499"
+  },
+  "experiments": [
+    {
+      "scenario": "S1",
+      "run_id": "gradient_boosting_S1_common_tuned_v1",
+      "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+      "preprocessing_version": "shared_pr11_3a1fac5_gb_v1"
+    },
+    {
+      "scenario": "S2",
+      "run_id": "gradient_boosting_S2_common_tuned_v1",
+      "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+      "preprocessing_version": "shared_pr11_3a1fac5_gb_v1"
+    }
+  ],
+  "metrics": {
+    "S1": {
+      "accuracy": 0.6978147291461106,
+      "per_class": {
+        "0": {
+          "precision": 0.6196862923391679,
+          "recall": 0.3729138166894665,
+          "f1": 0.46562473311128194,
+          "support": 7310
+        },
+        "1": {
+          "precision": 0.6723536439665472,
+          "recall": 0.7817414013446685,
+          "f1": 0.7229330455783362,
+          "support": 17997
+        },
+        "2": {
+          "precision": 0.5299453551912569,
+          "recall": 0.5397373107747105,
+          "f1": 0.5347965148340135,
+          "support": 8984
+        },
+        "3": {
+          "precision": 0.7770727805918421,
+          "recall": 0.8146905919839007,
+          "f1": 0.7954371793472328,
+          "support": 17889
+        },
+        "4": {
+          "precision": 0.7470039946737683,
+          "recall": 0.6998284734133791,
+          "f1": 0.7226471298607198,
+          "support": 6413
+        },
+        "5": {
+          "precision": 0.9416086620262955,
+          "recall": 0.7538699690402477,
+          "f1": 0.8373452544704264,
+          "support": 3230
+        }
+      },
+      "macro_f1": 0.6797973095336683,
+      "weighted_f1": 0.6920966570154229,
+      "confusion_matrix": [
+        [
+          2726,
+          4529,
+          45,
+          9,
+          1,
+          0
+        ],
+        [
+          1671,
+          14069,
+          1947,
+          309,
+          1,
+          0
+        ],
+        [
+          2,
+          2056,
+          4849,
+          2067,
+          10,
+          0
+        ],
+        [
+          0,
+          249,
+          2285,
+          14574,
+          761,
+          20
+        ],
+        [
+          0,
+          4,
+          20,
+          1770,
+          4488,
+          131
+        ],
+        [
+          0,
+          18,
+          4,
+          26,
+          747,
+          2435
+        ]
+      ],
+      "within_one_level_accuracy": 0.9883861993109361,
+      "macro_precision": 0.7146117881314797,
+      "macro_recall": 0.6604635938743955,
+      "n_samples": 61823
+    },
+    "S2": {
+      "accuracy": 0.8149070734192776,
+      "per_class": {
+        "0": {
+          "precision": 0.7434873550104583,
+          "recall": 0.5348837209302325,
+          "f1": 0.6221656456360888,
+          "support": 7310
+        },
+        "1": {
+          "precision": 0.7676262626262627,
+          "recall": 0.8445296438295271,
+          "f1": 0.8042437230468027,
+          "support": 17997
+        },
+        "2": {
+          "precision": 0.7116788321167883,
+          "recall": 0.7379786286731967,
+          "f1": 0.7245901639344262,
+          "support": 8984
+        },
+        "3": {
+          "precision": 0.8903858948769129,
+          "recall": 0.8977024987422438,
+          "f1": 0.8940292275574113,
+          "support": 17889
+        },
+        "4": {
+          "precision": 0.8888005090677696,
+          "recall": 0.8711991267737408,
+          "f1": 0.8799118040790613,
+          "support": 6413
+        },
+        "5": {
+          "precision": 0.9580934101087651,
+          "recall": 0.9272445820433437,
+          "f1": 0.9424166142227817,
+          "support": 3230
+        }
+      },
+      "macro_f1": 0.8112261964127621,
+      "weighted_f1": 0.8121878928769736,
+      "confusion_matrix": [
+        [
+          3910,
+          3378,
+          14,
+          8,
+          0,
+          0
+        ],
+        [
+          1348,
+          15199,
+          1393,
+          57,
+          0,
+          0
+        ],
+        [
+          1,
+          1139,
+          6630,
+          1211,
+          3,
+          0
+        ],
+        [
+          0,
+          83,
+          1271,
+          16059,
+          471,
+          5
+        ],
+        [
+          0,
+          1,
+          7,
+          692,
+          5587,
+          126
+        ],
+        [
+          0,
+          0,
+          1,
+          9,
+          225,
+          2995
+        ]
+      ],
+      "within_one_level_accuracy": 0.9969428853339372,
+      "macro_precision": 0.8266787106344928,
+      "macro_recall": 0.8022563668320474,
+      "n_samples": 61823
+    }
+  },
+  "notes": [
+    "All archived S1/S2 validation keys and targets match; no rows dropped.",
+    "Regression metrics were checked against archived metadata before classification.",
+    "No fit, model loading, Parquet, test data or 24-hour evaluation.",
+    "Hourly concentration levels are not official daily AQI.",
+    "Macro metrics include all six levels; undefined values use zero.",
+    "Accuracy values are fractions, not percentages. No 80-percent target claim is inferred.",
+    "Existing model/preprocessing versions are preserved; newer protocol equivalence is not claimed."
+  ]
+}
