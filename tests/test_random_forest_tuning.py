@@ -129,6 +129,100 @@ class RandomForestTuningTests(unittest.TestCase):
 
         self.assertAlmostEqual(search.best_score_, float(np.mean(fold_scores)))
 
+    def test_valid_external_cv_splits_remain_supported(self):
+        expected = hourly_time_splits(self.timestamps, n_splits=3)
+        search = self.search(cv_splits=expected)
+
+        for actual, wanted in zip(search.cv, expected, strict=True):
+            np.testing.assert_array_equal(actual[0], wanted[0])
+            np.testing.assert_array_equal(actual[1], wanted[1])
+
+    def test_external_cv_splits_reject_invalid_indices_and_fold_shapes(self):
+        canonical = hourly_time_splits(self.timestamps, n_splits=3)
+
+        def altered_first_fold(train=None, validation=None):
+            folds = [(left.copy(), right.copy()) for left, right in canonical]
+            folds[0] = (
+                folds[0][0] if train is None else train,
+                folds[0][1] if validation is None else validation,
+            )
+            return folds
+
+        invalid_splits = {
+            "negative index": altered_first_fold(
+                train=np.append(canonical[0][0], -1)
+            ),
+            "out-of-range index": altered_first_fold(
+                train=np.append(canonical[0][0], len(self.X))
+            ),
+            "empty partition": altered_first_fold(train=np.array([], dtype=int)),
+            "duplicate index": altered_first_fold(
+                train=np.append(canonical[0][0], canonical[0][0][0])
+            ),
+            "overlap": altered_first_fold(
+                train=np.sort(np.append(canonical[0][0], canonical[0][1][0]))
+            ),
+            "non-integer index": altered_first_fold(
+                train=canonical[0][0].astype(float)
+            ),
+            "non-chronological fold": altered_first_fold(
+                train=canonical[0][1],
+                validation=canonical[0][0],
+            ),
+            "wrong fold count": canonical[:-1],
+        }
+        for description, folds in invalid_splits.items():
+            with self.subTest(description=description), self.assertRaises(ValueError):
+                self.search(cv_splits=folds)
+
+    def test_external_cv_splits_reject_hour_leakage_and_gap_violations(self):
+        canonical = hourly_time_splits(self.timestamps, n_splits=3)
+        train, validation = canonical[0]
+        same_hour = self.timestamps[train[-1]]
+        peer = np.flatnonzero(self.timestamps == same_hour)[0]
+        leaking = [(train.copy(), validation.copy())] + [
+            (left.copy(), right.copy()) for left, right in canonical[1:]
+        ]
+        leaking[0] = (
+            train[train != peer],
+            np.sort(np.append(validation, peer)),
+        )
+        with self.assertRaisesRegex(ValueError, "same hour"):
+            self.search(cv_splits=leaking)
+        with self.assertRaisesRegex(ValueError, "gap_hours"):
+            self.search(cv_splits=canonical, gap_hours=1)
+
+    def test_manifest_cv_splits_must_match_canonical_manifest_folds(self):
+        manifest = pd.date_range("2026-01-01", periods=24, freq="h")
+        observed = manifest.delete([2, 5, 9]).repeat(2)
+        X = np.zeros((len(observed), 1))
+        y = np.ones(len(observed))
+        observed_only_splits = hourly_time_splits(observed, n_splits=3)
+
+        with self.assertRaisesRegex(ValueError, "full-manifest protocol"):
+            tune_model(
+                X,
+                y,
+                observed,
+                cv_splits=observed_only_splits,
+                manifest_hours=manifest,
+                n_splits=3,
+                param_distributions=self.param_distributions,
+                n_iter=1,
+            )
+        with self.assertRaisesRegex(ValueError, "cannot both"):
+            tune_model(
+                X,
+                y,
+                observed,
+                cv_splits=hourly_time_splits(observed, manifest, n_splits=3),
+                manifest_hours=manifest,
+                train_manifest=manifest,
+                n_splits=3,
+                param_distributions=self.param_distributions,
+                n_iter=1,
+            )
+
     def test_clipped_rmse_matches_manual_score_and_rejects_nonfinite_predictions(self):
         y_true = np.array([0.0, 2.0, 4.0])
         y_pred = np.array([-3.0, 1.0, 5.0])

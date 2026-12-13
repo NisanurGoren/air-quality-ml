@@ -42,6 +42,16 @@ class HourlyTimeSplitsTests(unittest.TestCase):
         self.assertTrue(np.all(all_indices < len(timestamps)))
         np.testing.assert_array_equal(folds[0][1], np.arange(6, 12))
 
+    def test_observed_only_metadata_does_not_claim_a_manifest_axis(self):
+        _, metadata = hourly_time_splits(
+            self.timestamps,
+            n_splits=3,
+            return_metadata=True,
+        )
+
+        self.assertEqual(metadata[0]["time_axis"], "observed_unique_hours")
+        self.assertNotIn("manifest_train_hour_count", metadata[0])
+
     def test_missing_station_rows_do_not_change_hour_boundaries(self):
         row_hours = []
         for index, hour in enumerate(self.hours):
@@ -55,6 +65,77 @@ class HourlyTimeSplitsTests(unittest.TestCase):
             self.assertLess(timestamps[train].max(), timestamps[validation].min())
             self.assertFalse(set(train) & set(validation))
             self.assertFalse(set(timestamps[train]) & set(timestamps[validation]))
+
+    def test_manifest_axis_keeps_equal_validation_folds_when_rows_are_missing(self):
+        manifest = pd.date_range("2026-01-01", periods=12, freq="h")
+        observed_hours = manifest.delete([2, 5, 9])
+        row_hours = observed_hours.repeat(2)
+        folds, metadata = hourly_time_splits(
+            row_hours,
+            manifest,
+            n_splits=3,
+            return_metadata=True,
+        )
+
+        self.assertEqual(len(folds), 3)
+        expected_indices = (
+            (np.arange(0, 4), np.arange(4, 8)),
+            (np.arange(0, 8), np.arange(8, 14)),
+            (np.arange(0, 14), np.arange(14, 18)),
+        )
+        for actual, expected in zip(folds, expected_indices, strict=True):
+            np.testing.assert_array_equal(actual[0], expected[0])
+            np.testing.assert_array_equal(actual[1], expected[1])
+        self.assertEqual(
+            [fold["manifest_validation_hour_count"] for fold in metadata],
+            [3, 3, 3],
+        )
+        self.assertEqual(
+            [fold["validation_unique_hours"] for fold in metadata],
+            [2, 3, 2],
+        )
+
+    def test_rejects_sorted_duplicate_discontinuous_and_external_manifest_hours(self):
+        manifest = pd.date_range("2026-01-01", periods=8, freq="h")
+        observed = manifest[:6].repeat(2)
+        with self.assertRaises(ValueError):
+            hourly_time_splits(
+                observed,
+                manifest.insert(5, pd.Timestamp("2026-01-01 04:00")),
+                n_splits=2,
+            )
+        with self.assertRaises(ValueError):
+            hourly_time_splits(observed, manifest.delete(4), n_splits=2)
+        with self.assertRaises(ValueError):
+            hourly_time_splits(
+                pd.DatetimeIndex(["2026-01-02"]).repeat(2),
+                manifest,
+                n_splits=2,
+            )
+
+    def test_manifest_gap_uses_manifest_hours_and_reports_the_same_boundaries(self):
+        manifest = pd.date_range("2026-01-01", periods=12, freq="h")
+        observed_hours = manifest.delete([2, 5, 9])
+        row_hours = observed_hours.repeat(2)
+        folds, metadata = hourly_time_splits(
+            row_hours,
+            manifest,
+            n_splits=3,
+            gap_hours=2,
+            return_metadata=True,
+        )
+
+        np.testing.assert_array_equal(folds[0][0], [0, 1])
+        np.testing.assert_array_equal(folds[0][1], [4, 5, 6, 7])
+        self.assertEqual(metadata[0]["manifest_train_hour_count"], 1)
+        self.assertEqual(metadata[0]["manifest_train_end"], manifest[0].isoformat())
+        self.assertEqual(metadata[0]["manifest_validation_start"], manifest[3].isoformat())
+        self.assertEqual(metadata[0]["manifest_validation_hour_count"], 3)
+        for train, validation in folds:
+            self.assertLess(
+                row_hours[train].max(),
+                row_hours[validation].min() - pd.Timedelta(2, unit="h"),
+            )
 
     def test_gap_uses_calendar_hours_when_observation_hours_are_missing(self):
         hours = pd.DatetimeIndex(
