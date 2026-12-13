@@ -31,3 +31,11 @@
 /results/figures/xgboost_permutation_importance_v1/s1_tuned_permutation_importance.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
 /results/figures/xgboost_permutation_importance_v1/s2_tuned_permutation_importance.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
 /results/figures/xgboost_permutation_importance_v1/sample_keys.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# Preserve published XGBoost Tree SHAP tables SHA-256.
+/results/figures/xgboost_shap_v1/s1_tuned_shap_importance.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+/results/figures/xgboost_shap_v1/s2_tuned_shap_importance.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+/results/figures/xgboost_shap_v1/s1_tuned_shap_values.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+/results/figures/xgboost_shap_v1/s2_tuned_shap_values.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+/results/figures/xgboost_shap_v1/sample_keys.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+/results/figures/xgboost_shap_v1/local_explanations.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
