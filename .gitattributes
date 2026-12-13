@@ -26,3 +26,8 @@
 # Preserve published XGBoost Gain importance SHA-256.
 /results/figures/xgboost_gain_importance_v1/s1_tuned_gain_importance.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
 /results/figures/xgboost_gain_importance_v1/s2_tuned_gain_importance.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# Preserve published XGBoost permutation validation outputs SHA-256.
+/results/figures/xgboost_permutation_importance_v1/s1_tuned_permutation_importance.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+/results/figures/xgboost_permutation_importance_v1/s2_tuned_permutation_importance.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+/results/figures/xgboost_permutation_importance_v1/sample_keys.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
