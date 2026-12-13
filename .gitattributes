@@ -13,3 +13,9 @@
 /docs/preprocessing/station_summary.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
 /docs/preprocessing/02_cleaning_decision_plan.md -text !eol
 /docs/preprocessing/missing_run_analysis.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# Published XGBoost validation results verified by SHA-256.
+/results/metrics/xgboost_S1_common_baseline_v1_validation.json -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+/results/metrics/xgboost_S1_common_tuned_v1_validation.json -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+/results/metrics/xgboost_S2_common_baseline_v1_validation.json -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+/results/metrics/xgboost_S2_common_tuned_v1_validation.json -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
