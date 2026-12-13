@@ -22,3 +22,7 @@
 
 # Preserve published XGBoost station metrics SHA-256.
 /results/figures/xgboost_common_validation_v1/station_validation_metrics.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# Preserve published XGBoost Gain importance SHA-256.
+/results/figures/xgboost_gain_importance_v1/s1_tuned_gain_importance.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+/results/figures/xgboost_gain_importance_v1/s2_tuned_gain_importance.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
