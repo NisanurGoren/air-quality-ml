@@ -1,0 +1,18 @@
+{
+  "run_id": "random_forest_S2_common_baseline_v1",
+  "model": "RandomForestRegressor",
+  "scenario": "S2",
+  "mode": "baseline",
+  "split": "validation",
+  "n_samples": 61823,
+  "metrics": {
+    "rmse": 14.517135370213616,
+    "mae": 5.812766859450608,
+    "mse": 210.74721935710724,
+    "r2": 0.9685053951192066,
+    "training_seconds": 551.1695499999914,
+    "prediction_seconds": 1.2317204999853857
+  },
+  "cv_rmse": null,
+  "search_seconds": null
+}
