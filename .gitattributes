@@ -19,3 +19,6 @@
 /results/metrics/xgboost_S1_common_tuned_v1_validation.json -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
 /results/metrics/xgboost_S2_common_baseline_v1_validation.json -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
 /results/metrics/xgboost_S2_common_tuned_v1_validation.json -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# Preserve published XGBoost station metrics SHA-256.
+/results/figures/xgboost_common_validation_v1/station_validation_metrics.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
