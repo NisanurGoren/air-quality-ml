@@ -13,6 +13,7 @@ from sklearn.base import clone
 def resolve_common_fold_preprocessor_class():
     """CommonFoldPreprocessor sınıfını mevcut modüllerden bulur."""
     candidate_modules = [
+        "air_quality.models.gradient_boosting.common_preprocessing",
         "air_quality.features.common_fold_preprocessor",
         "air_quality.features.fold_preprocessor",
     ]

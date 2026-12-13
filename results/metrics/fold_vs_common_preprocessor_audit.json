@@ -1,0 +1,65 @@
+{
+  "audit_type": "direct_preprocessor_comparison_unimputed_v5_chrono_folds",
+  "station_median_imputer_preapplied": false,
+  "model_training_performed": false,
+  "n_chronological_folds": 2,
+  "global_max_abs_diff": 0.0,
+  "comparisons": [
+    {
+      "fold": "chrono_fold_2",
+      "split_part": "train",
+      "rows_fold_preprocessor": 98184,
+      "rows_common_fold_preprocessor": 98184,
+      "row_count_match": true,
+      "n_cols_fold_preprocessor": 51,
+      "n_cols_common_fold_preprocessor": 51,
+      "feature_names_and_order_match": true,
+      "only_in_fold_preprocessor": [],
+      "only_in_common_fold_preprocessor": [],
+      "differing_common_cols": [],
+      "max_abs_diff": 0.0
+    },
+    {
+      "fold": "chrono_fold_2",
+      "split_part": "validation",
+      "rows_fold_preprocessor": 98172,
+      "rows_common_fold_preprocessor": 98172,
+      "row_count_match": true,
+      "n_cols_fold_preprocessor": 51,
+      "n_cols_common_fold_preprocessor": 51,
+      "feature_names_and_order_match": true,
+      "only_in_fold_preprocessor": [],
+      "only_in_common_fold_preprocessor": [],
+      "differing_common_cols": [],
+      "max_abs_diff": 0.0
+    },
+    {
+      "fold": "chrono_fold_3",
+      "split_part": "train",
+      "rows_fold_preprocessor": 196356,
+      "rows_common_fold_preprocessor": 196356,
+      "row_count_match": true,
+      "n_cols_fold_preprocessor": 51,
+      "n_cols_common_fold_preprocessor": 51,
+      "feature_names_and_order_match": true,
+      "only_in_fold_preprocessor": [],
+      "only_in_common_fold_preprocessor": [],
+      "differing_common_cols": [],
+      "max_abs_diff": 0.0
+    },
+    {
+      "fold": "chrono_fold_3",
+      "split_part": "validation",
+      "rows_fold_preprocessor": 98172,
+      "rows_common_fold_preprocessor": 98172,
+      "row_count_match": true,
+      "n_cols_fold_preprocessor": 51,
+      "n_cols_common_fold_preprocessor": 51,
+      "feature_names_and_order_match": true,
+      "only_in_fold_preprocessor": [],
+      "only_in_common_fold_preprocessor": [],
+      "differing_common_cols": [],
+      "max_abs_diff": 0.0
+    }
+  ]
+}
