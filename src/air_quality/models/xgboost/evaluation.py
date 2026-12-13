@@ -1,6 +1,7 @@
 """Saatlik PM2.5 tahminleri için XGBoost performans değerlendirmesi."""
 
 from math import sqrt
+from typing import Literal
 from warnings import catch_warnings, filterwarnings
 
 import numpy as np
@@ -17,6 +18,15 @@ from sklearn.metrics import (
 
 _LEVELS = (0, 1, 2, 3, 4, 5)
 _LEVEL_STARTS = (9.1, 35.5, 55.5, 125.5, 225.5)
+_LEVEL_UPPER_BOUNDS = (9.0, 35.4, 55.4, 125.4, 225.4)
+ClassPolicy = Literal["truncate_to_one_decimal", "shared_upper_inclusive"]
+DEFAULT_CLASS_POLICY: ClassPolicy = "truncate_to_one_decimal"
+CLASS_POLICIES = (DEFAULT_CLASS_POLICY, "shared_upper_inclusive")
+
+
+def _validate_class_policy(class_policy: ClassPolicy) -> None:
+    if not isinstance(class_policy, str) or class_policy not in CLASS_POLICIES:
+        raise ValueError(f"Geçersiz sınıf politikası. Seçenekler: {', '.join(CLASS_POLICIES)}.")
 
 
 def _numeric_vector(values, name: str) -> np.ndarray:
@@ -54,19 +64,24 @@ def evaluate_regression(y_true, y_pred) -> dict[str, float | None]:
     return _regression_metrics(*_paired_values(y_true, y_pred))
 
 
-def pm25_to_levels(values) -> np.ndarray:
+def pm25_to_levels(values, *, class_policy: ClassPolicy = DEFAULT_CLASS_POLICY) -> np.ndarray:
     """Saatlik PM2.5 değerlerini ön rapordaki 0–5 seviyelerine dönüştürür.
 
-    Geçici uygulama tercihi, negatif olmayan değerleri bir ondalık basamağa
+    Varsayılan politika, negatif olmayan değerleri bir ondalık basamağa
     doğru kesmektir. Örneğin 9.05, 9.0 seviyesinde kalır. Sınıf alt sınırları
     zaten bir ondalıklı olduğundan doğrudan karşılaştırma aynı sonucu verir
     ve kayan noktalı çarpım kaynaklı sınır hatalarını önler.
-    Negatif değerler hata oluşturur. Saatlik seviyeler resmi günlük AQI
+    shared_upper_inclusive, notebook gibi float64 üst eşikleriyle
+    np.digitize(right=True) kullanır. Float32 girdilerde var olan temsil
+    farkı korunur. Negatif değerler hata oluşturur. Saatlik seviyeler resmi günlük AQI
     olarak yorumlanmamalıdır.
     """
+    _validate_class_policy(class_policy)
     concentration = _numeric_vector(values, "PM2.5")
     if (concentration < 0).any():
         raise ValueError("Hava kalitesi seviyesine negatif PM2.5 değeri dönüştürülemez.")
+    if class_policy == "shared_upper_inclusive":
+        return np.digitize(concentration, _LEVEL_UPPER_BOUNDS, right=True)
     # Korunan kayan nokta çözünürlüğünde tablodaki tam eşikleri temsil et.
     thresholds = np.asarray(
         _LEVEL_STARTS, dtype=np.result_type(concentration.dtype, np.float32)
@@ -74,7 +89,7 @@ def pm25_to_levels(values) -> np.ndarray:
     return np.searchsorted(thresholds, concentration, side="right")
 
 
-def evaluate_air_quality(y_true, y_pred) -> dict:
+def evaluate_air_quality(y_true, y_pred, *, class_policy: ClassPolicy = DEFAULT_CLASS_POLICY) -> dict:
     """PM2.5 değerlerinden türetilen saatlik seviyeleri karşılaştırır.
 
     Sınıf sırası daima 0–5'tir. Tanımsız precision, recall ve F1 sıfır
@@ -83,8 +98,8 @@ def evaluate_air_quality(y_true, y_pred) -> dict:
     gösteren gözlemlerin oranıdır.
     """
     actual, predicted = _paired_values(y_true, y_pred)
-    true_levels = pm25_to_levels(actual)
-    predicted_levels = pm25_to_levels(predicted)
+    true_levels = pm25_to_levels(actual, class_policy=class_policy)
+    predicted_levels = pm25_to_levels(predicted, class_policy=class_policy)
     precision, recall, f1, support = precision_recall_fscore_support(
         true_levels, predicted_levels, labels=_LEVELS, zero_division=0
     )

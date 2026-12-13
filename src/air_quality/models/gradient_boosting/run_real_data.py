@@ -16,7 +16,10 @@ from sklearn.metrics import make_scorer, mean_absolute_error, mean_squared_error
 from sklearn.model_selection import RandomizedSearchCV
 from sklearn.pipeline import Pipeline
 
-from .data_integration import FoldPreprocessor, load_split
+from .data_integration import load_split
+from .common_preprocessing import (
+    CommonFoldPreprocessor, PREPROCESSING_VERSION, PREPROCESSING_SOURCE_COMMIT,
+)
 from .model import build_model
 from .tuning import DEFAULT_PARAM_DISTRIBUTIONS, hourly_time_splits
 
@@ -40,6 +43,7 @@ def main():
     splits = hourly_time_splits(keys["datetime"], n_splits=args.n_splits, gap_hours=args.gap_hours)
     print(f"{args.scenario}: train={len(X)}, validation={len(X_val)}, features={X.shape[1]}", flush=True)
     print(f"Data version: {contract['data_version']}; CV folds={len(splits)}", flush=True)
+    print(f"Preprocessing: {PREPROCESSING_VERSION}", flush=True)
     if args.mode == "check":
         print("Data checks passed. No training; test files were not opened.")
         return
@@ -51,7 +55,7 @@ def main():
     if any(p.exists() for p in (artifact_dir, metrics_path, prediction_path)):
         raise FileExistsError("run-id çıktıları zaten var; yeni run-id kullanın.")
     pipeline = Pipeline([
-        ("preprocessing", FoldPreprocessor(list(X.columns), contract["numeric_predictors"])),
+        ("preprocessing", CommonFoldPreprocessor(list(X.columns), scale=False)),
         ("model", build_model()),
     ])
     search = None
@@ -87,6 +91,8 @@ def main():
     metadata = {
         "run_id": args.run_id, "scenario": args.scenario, "split": "validation",
         "mode": args.mode, "data_version": contract["data_version"],
+        "preprocessing_version": PREPROCESSING_VERSION,
+        "preprocessing_source_commit": PREPROCESSING_SOURCE_COMMIT,
         "metrics": metrics, "n_samples": len(y_val),
         "feature_order": list(X.columns),
         "negative_prediction_policy": contract["negative_prediction_policy"],

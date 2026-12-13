@@ -68,6 +68,41 @@ class XGBoostEvaluationTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "negatif"):
                     evaluate_air_quality(actual, predicted)
 
+    def test_both_class_policies_at_every_boundary_in_float32_and_float64(self):
+        values = [0, 9.0, 9.05, 9.1, 35.4, 35.45, 35.5, 55.4, 55.45, 55.5,
+                  125.4, 125.45, 125.5, 225.4, 225.45, 225.5, 300]
+        legacy = [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5]
+        shared = {
+            np.float32: [0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5],
+            np.float64: [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5],
+        }
+        for dtype, expected in shared.items():
+            with self.subTest(dtype=dtype):
+                array = np.array(values, dtype=dtype)
+                np.testing.assert_array_equal(pm25_to_levels(array, class_policy="truncate_to_one_decimal"), legacy)
+                actual = pm25_to_levels(array, class_policy="shared_upper_inclusive")
+                np.testing.assert_array_equal(actual, expected)
+                np.testing.assert_array_equal(actual, np.digitize(array, [9, 35.4, 55.4, 125.4, 225.4], right=True))
+
+    def test_shared_class_metrics_and_invalid_policy(self):
+        result = evaluate_air_quality(
+            [0, 9.05, 35.45, 125.45], [9.0, 9.1, 35.4, 225.45],
+            class_policy="shared_upper_inclusive",
+        )
+        matrix = np.zeros((6, 6), dtype=int)
+        matrix[0, 0] = matrix[1, 1] = matrix[2, 1] = matrix[4, 5] = 1
+        np.testing.assert_array_equal(result["confusion_matrix"], matrix)
+        self.assertEqual(result["accuracy"], 0.5)
+        self.assertEqual(result["within_one_level_accuracy"], 1)
+        self.assertEqual(result["per_class"][1], {"precision": 0.5, "recall": 1, "f1": 2 / 3, "support": 1})
+        self.assertAlmostEqual(result["macro_f1"], (1 + 2 / 3) / 6)
+        self.assertAlmostEqual(result["weighted_f1"], (1 + 2 / 3) / 4)
+        for value in (-1, np.nan, np.inf):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                pm25_to_levels([value], class_policy="shared_upper_inclusive")
+        with self.assertRaisesRegex(ValueError, "sınıf politikası"):
+            evaluate_air_quality([0], [0], class_policy="unknown")
+
     def test_invalid_or_nonfinite_numbers_are_rejected(self):
         for value in (None, np.nan, np.inf, -np.inf, "invalid", 1 + 2j):
             with self.subTest(value=value):

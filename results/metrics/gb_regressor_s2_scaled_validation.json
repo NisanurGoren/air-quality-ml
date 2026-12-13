@@ -1,0 +1,72 @@
+{
+  "run_id": "gb_regressor_s2_scaled",
+  "model_family": "sklearn.ensemble.GradientBoostingRegressor",
+  "model_params": {
+    "alpha": 0.9,
+    "ccp_alpha": 0.0,
+    "criterion": "deprecated",
+    "init": null,
+    "learning_rate": 0.05,
+    "loss": "squared_error",
+    "max_depth": 5,
+    "max_features": null,
+    "max_leaf_nodes": null,
+    "min_impurity_decrease": 0.0,
+    "min_samples_leaf": 1,
+    "min_samples_split": 2,
+    "min_weight_fraction_leaf": 0.0,
+    "n_estimators": 200,
+    "n_iter_no_change": null,
+    "random_state": 42,
+    "subsample": 0.8,
+    "tol": 0.0001,
+    "validation_fraction": 0.1,
+    "verbose": 0,
+    "warm_start": false
+  },
+  "preprocessor_version": "s2_scaled",
+  "leakage_guard": "fit_on_train_idx_only",
+  "protocol": {
+    "contract_version": "v6.6_locked_derived_order_audit",
+    "temp_dewp_diff_before_rh": true,
+    "cv_scheme": "TimeSeriesSplit(n_splits=3, gap=0)",
+    "legacy_runs_preserved": true
+  },
+  "artifact_path": "C:\\Studio Code\\air-quality-ml-inceleme\\air-quality-ml\\artifacts\\gb_regressor_s2_scaled\\pipeline.joblib",
+  "artifact_saved": true,
+  "folds": [
+    {
+      "fold": 0,
+      "n_train": 72093,
+      "n_val": 72092,
+      "rmse": 13.30306426068676,
+      "mae": 7.617243282467553,
+      "mse": 176.9715187239614,
+      "r2": 0.9716644575590336
+    },
+    {
+      "fold": 1,
+      "n_train": 144185,
+      "n_val": 72092,
+      "rmse": 13.13497322874149,
+      "mae": 6.915688389011172,
+      "mse": 172.52752171975564,
+      "r2": 0.9713800813329103
+    },
+    {
+      "fold": 2,
+      "n_train": 216277,
+      "n_val": 72092,
+      "rmse": 12.416494196509772,
+      "mae": 7.4665738858261195,
+      "mse": 154.16932813196084,
+      "r2": 0.9754677590772624
+    }
+  ],
+  "mean_metrics": {
+    "rmse": 12.95151056197934,
+    "mae": 7.333168519101615,
+    "mse": 167.8894561918926,
+    "r2": 0.9728374326564021
+  }
+}
