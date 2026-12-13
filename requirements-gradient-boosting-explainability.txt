@@ -1,0 +1,2 @@
+# Optional dependency for the GB delivery SHAP report; keep trained-model versions unchanged.
+shap==0.54.1

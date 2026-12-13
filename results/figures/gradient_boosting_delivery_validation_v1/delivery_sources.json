@@ -1,0 +1,79 @@
+{
+  "split": "validation",
+  "mode": "all",
+  "random_state": 42,
+  "shap_sample_size": 300,
+  "shap_version": "0.54.1",
+  "source_sha256": {
+    "results\\metrics\\gradient_boosting_S1_common_baseline_v1_validation.json": "6f084421879c8ef4be1def6f3e29131e755a253754a13434446212753d859898",
+    "results\\metrics\\gradient_boosting_S1_common_tuned_v1_validation.json": "6dcd78de9621b45cc1f8b3c49b504eca1c5c948bf2b220c1b4e0d5c786e0de8d",
+    "results\\predictions\\gradient_boosting_S1_common_tuned_v1_validation.csv": "1ce49fe24831d4c7709fa39b50e3dbfa07f4d94416217403af46dd187f415cb6",
+    "results\\metrics\\gradient_boosting_S2_common_baseline_v1_validation.json": "a2b8b5581d3569b700dcbab691225c682be72fff432ebfd2f31f76156b5909fa",
+    "results\\metrics\\gradient_boosting_S2_common_tuned_v1_validation.json": "ac4a780401bdfa2ad3706bf869d4b1f1fda255dac91924cfc7f647a36810174c",
+    "results\\predictions\\gradient_boosting_S2_common_tuned_v1_validation.csv": "e62b52e5e311542453c033209eae5e727339d13c9163b22242dd53ad3f00c499"
+  },
+  "experiments": [
+    {
+      "scenario": "S1",
+      "run_id": "gradient_boosting_S1_common_tuned_v1",
+      "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+      "preprocessing_version": "shared_pr11_3a1fac5_gb_v1"
+    },
+    {
+      "scenario": "S2",
+      "run_id": "gradient_boosting_S2_common_tuned_v1",
+      "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+      "preprocessing_version": "shared_pr11_3a1fac5_gb_v1"
+    }
+  ],
+  "shap_sources": {
+    "S1": {
+      "run_id": "gradient_boosting_S1_common_tuned_v1",
+      "model_sha256": "91d9ad86f0be52573519352a16d1258a7f2ba1a859eebe0b85bbfc113a48cc84",
+      "metadata_sha256": "0d6a2a3688d4436ccfcfa790d82b71276ebf8f40153b9f3005ed3eaf64fdf2a2",
+      "expected_raw_value": 80.38741783204301,
+      "max_additivity_error": 1.0800249583553523e-12,
+      "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+      "preprocessing_version": "shared_pr11_3a1fac5_gb_v1",
+      "input_sha256": {
+        "tuning_contract_manifest.json": "fe003844cbdbe4c138bc0784e2da8b4ac058c2af3ea3da19b7c28cfc300a17f8",
+        "split_manifest.csv": "6d60ba57dc1f3731a9d2bf0d72c29c4d01bcb0d634ced9bf7dd26f99d14a6668",
+        "S1_X_train_raw_pretransform.parquet": "f2e0ae04137df7382f560824c0edf4bcc37be4c58ba2a7ab8b3cab4321b5d098",
+        "S1_X_val_raw_pretransform.parquet": "9f9af3da81c03e0e5463e89368c11bbfb3b373c10f6632644e608e489ba11f7a",
+        "keys_train.parquet": "21e16871a552f269ac6b39c6d069d869ad6a5e95f015a0b5eec91b1859c7e4af",
+        "keys_val.parquet": "bbe46a973d1f856d20f92c6f1e9425e044cf381e89686aa01bf27578b2e7fae3",
+        "y_train.parquet": "2c6ae9ea0ad2b6b4301272972879a4fb0c608019f8110d5d9caa93eac7fdf614",
+        "y_val.parquet": "06301c850d5b8092a62645d40e44d7e6019cd14cadae3006b436968508b0fdd1"
+      }
+    },
+    "S2": {
+      "run_id": "gradient_boosting_S2_common_tuned_v1",
+      "model_sha256": "dc8c948f8630973136699edc689807863313cd6c1375341aea44629a0d2f3ee1",
+      "metadata_sha256": "556707107e4850cdbd10fc78d1e112085473cd2b16f8608ef08a95fa60ff7161",
+      "expected_raw_value": 80.38626416560147,
+      "max_additivity_error": 9.094947017729282e-13,
+      "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+      "preprocessing_version": "shared_pr11_3a1fac5_gb_v1",
+      "input_sha256": {
+        "tuning_contract_manifest.json": "fe003844cbdbe4c138bc0784e2da8b4ac058c2af3ea3da19b7c28cfc300a17f8",
+        "split_manifest.csv": "6d60ba57dc1f3731a9d2bf0d72c29c4d01bcb0d634ced9bf7dd26f99d14a6668",
+        "S2_X_train_raw_pretransform.parquet": "691a7b2916849a52dd4bac6b3452ab3f64d0e6eb145c21f87cf77fadc681dfc8",
+        "S2_X_val_raw_pretransform.parquet": "8cc12624e4362a925e7194cc963655034ba1f09b1fa1453f757133fc1a8a46c8",
+        "keys_train.parquet": "21e16871a552f269ac6b39c6d069d869ad6a5e95f015a0b5eec91b1859c7e4af",
+        "keys_val.parquet": "bbe46a973d1f856d20f92c6f1e9425e044cf381e89686aa01bf27578b2e7fae3",
+        "y_train.parquet": "2c6ae9ea0ad2b6b4301272972879a4fb0c608019f8110d5d9caa93eac7fdf614",
+        "y_val.parquet": "06301c850d5b8092a62645d40e44d7e6019cd14cadae3006b436968508b0fdd1"
+      }
+    }
+  },
+  "notes": [
+    "No fitting or test data access. Existing models unchanged.",
+    "SHAP explains RAW GBR predictions before zero clipping, in transformed feature space.",
+    "Tree-path-dependent SHAP uses stored training tree path counts, no external background.",
+    "Grouped SHAP sums signed one-hot contributions per row BEFORE mean absolute value.",
+    "SHAP is not causality; correlated features can share attribution.",
+    "Hour means hour of day; month means calendar year-month.",
+    "Segment tables use all validation rows; single-row R2 is undefined.",
+    "Original PR11 preprocessing and observed-hour CV remain archived, not relabelled."
+  ]
+}

@@ -71,10 +71,10 @@ farkı, altı sınıf ve eksik sınıf macro metrikleri, matris yönü ve girdi
 korunması, bozuk anahtar/değer reddi, dört çıktı ve üzerine yazmama.
 Gerçek validation sonucu kullanıcının yerel CSV'leriyle üretilecektir.
 
-## Ger?ek validation bulgular?
+## Gerçek validation bulguları
 
-Politika: shared_upper_inclusive. Her senaryoda ayn? 61823 istasyon-saat
-g?zlemi de?erlendirilmi?tir. Test verileri kullan?lmam??t?r.
+Politika: shared_upper_inclusive. Her senaryoda aynı 61823 istasyon-saat
+analiz edilmiştir. Test verileri kullanılmamıştır.
 
 | Metrik | S1 tuned | S2 tuned |
 |---|---:|---:|
@@ -83,27 +83,21 @@ g?zlemi de?erlendirilmi?tir. Test verileri kullan?lmam??t?r.
 | Macro recall | 0.660464 | 0.802256 |
 | Macro F1 | 0.679797 | 0.811226 |
 | Weighted F1 | 0.692097 | 0.812188 |
-| En fazla bir seviye sapma oran? | 0.988386 | 0.996943 |
+| En fazla bir seviye sapma oranı | 0.988386 | 0.996943 |
 
-Tablodaki de?erler sunum i?in yuvarlanm??t?r; kaynak JSON/CSV kay?tlar?
-tam hassasiyetini korur.
+Değerler sunum için yuvarlanmıştır; kaynak JSON/CSV tam hassasiyetini korur.
+S2 accuracy, S1'e göre yaklaşık 11.71 yüzde puan yüksektir.
+S1'de 43141, S2'de 50380 gözlem doğru seviyeye atanmıştır.
+S2 bu politika altında saatlik validation'da %80'i geçmiştir; bu sonuç nihai
+test başarısı veya ekip politikasının kesinleştiği anlamına gelmez.
 
-S2, S1'e g?re accuracy de?erini yakla??k 11.71 y?zde puan art?rm??t?r.
-S1'de 43141, S2'de 50380 g?zlem do?ru seviyeye atanm??t?r.
-S2 bu politika alt?nda saatlik validation'da %80'i ge?mektedir.
-Bu bulgu nihai test ba?ar?s? veya ekip?e kesinle?mi? hedef onay? de?ildir.
+En sık tek yönlü karışıklık gerçek seviye 0'ın seviye 1 tahmin edilmesidir:
+S1'de 4529, S2'de 3378 gözlem. Seviye 0 recall S1'de %37.29, S2'de %53.49
+olduğundan düşük konsantrasyon bölgesindeki ayrım geliştirmeye açıktır.
+S2 seviye 5 recall %92.72, precision %95.81'dir. S2 sınıf bazlı F1 değerleri
+altı seviyenin tamamında S1'den yüksektir.
+Bir seviye içinde doğruluk, tam sınıf doğruluğundan ayrıdır; %80 hedefi yerine
+bu daha yüksek oran kullanılmamalıdır.
 
-En s?k tek y?nl? kar???kl?k ger?ek seviye 0'?n seviye 1 tahmin edilmesidir:
-S1'de 4529, S2'de 3378 g?zlem. Seviye 0 recall de?eri S1'de yakla??k
-%37.29, S2'de %53.49 oldu?undan d???k konsantrasyon b?lgesindeki ayr?m
-geli?tirmeye a??kt?r.
-
-S2'de seviye 5 recall yakla??k %92.72, precision %95.81'dir.
-S2'nin s?n?f bazl? F1 de?erleri alt? seviyenin tamam?nda S1'den y?ksektir.
-Bir seviye i?inde do?ruluk, tam s?n?f do?rulu?undan ayr? bir ?l??d?r;
-%80 hedefi yerine bu daha y?ksek oran kullan?lmamal?d?r.
-
-S2 ge?mi? ger?ek ?l??mleri kulland???ndan sonu?lar bu ?l??mlerin tahmin
-an?nda eri?ilebilir oldu?u kullan?m ko?ulu alt?nda yorumlanmal?d?r.
-RF/XGBoost ile ortak test kar??la?t?rmas? ve 24 saatlik de?erlendirme
-bu raporun kapsam?nda de?ildir.
+S2 geçmiş gerçek ölçümlerin tahmin anında erişilebilir olduğu kullanım koşulu
+altında yorumlanmalıdır. Ortak test ve 24 saatlik değerlendirme ayrı işlerdir.
