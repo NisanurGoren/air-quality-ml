@@ -388,12 +388,32 @@ class RandomForestDataIntegrationTests(unittest.TestCase):
             capture_output=True,
             text=True,
         ).stdout.strip()
+        tracked_status = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            cwd=repository_root,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+        untracked_files = subprocess.run(
+            ["git", "ls-files", "--others", "--exclude-standard"],
+            cwd=repository_root,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
         metadata = preprocessing_metadata("S1", self.contract)
         self.assertEqual(
             metadata["fold_preprocessor_sha256"],
             hashlib.sha256(source.read_bytes()).hexdigest(),
         )
         self.assertEqual(metadata["git_commit"], expected_commit)
+        self.assertEqual(metadata["tracked_files_dirty"], bool(tracked_status.strip()))
+        self.assertEqual(metadata["untracked_files_present"], bool(untracked_files.strip()))
+        self.assertEqual(
+            metadata["working_tree_dirty"],
+            metadata["tracked_files_dirty"] or metadata["untracked_files_present"],
+        )
         self.assertEqual(metadata["data_version"], self.contract["data_version"])
         self.assertEqual(
             metadata["feature_order_sha256"],

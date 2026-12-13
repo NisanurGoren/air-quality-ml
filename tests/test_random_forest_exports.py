@@ -207,6 +207,7 @@ class RandomForestExportTests(unittest.TestCase):
             self.assertTrue(paths["cv_results"].is_file())
             metadata = json.loads(paths["metadata"].read_text(encoding="utf-8"))
             results = pd.read_csv(paths["cv_results"])
+            self.assertEqual(metadata["search"], self.tuning["metadata"]["search"])
             self.assertEqual(metadata["best_params"], self.tuning["metadata"]["best_params"])
             self.assertEqual(metadata["cv_rmse"], self.tuning["metadata"]["cv_rmse"])
             self.assertEqual(

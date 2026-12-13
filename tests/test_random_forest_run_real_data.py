@@ -24,8 +24,10 @@ from air_quality.models.random_forest.data_integration import (
     feature_order_hash,
 )
 from air_quality.models.random_forest.exports import load_pipeline
+from air_quality.models.random_forest import run_real_data as runner_module
 from air_quality.models.random_forest.run_real_data import (
     TRAINING_BLOCK_MESSAGE,
+    DEFAULT_PARAM_DISTRIBUTIONS,
     build_parser,
     dry_run,
     main,
@@ -251,6 +253,81 @@ class RandomForestRealDataRunnerTests(unittest.TestCase):
         self.assertEqual(len(plan["metadata"]["cv"]["folds"]), 2)
         self.assertEqual(plan["metadata"]["cv"]["random_state"], 42)
         self.assertEqual(plan["n_iter"], 2)
+        self.assertEqual(plan["search"]["n_iter_requested"], 2)
+        self.assertEqual(plan["search"]["n_candidates_evaluated"], 2)
+        self.assertEqual(plan["search"]["cv_fit_count"], 4)
+        self.assertEqual(plan["search"]["refit_count"], 1)
+        self.assertEqual(plan["search"]["model_n_jobs"], 1)
+        self.assertEqual(
+            plan["search"]["param_distributions"],
+            {
+                f"model__{name}": values
+                for name, values in DEFAULT_PARAM_DISTRIBUTIONS.items()
+            },
+        )
+
+    def test_baseline_rejects_parallel_jobs_before_loading_or_training(self):
+        with patch(
+            "air_quality.models.random_forest.run_real_data.load_random_forest_data"
+        ) as loader, patch(
+            "air_quality.models.random_forest.run_real_data.run_experiment"
+        ) as experiment:
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                main([
+                    "--mode", "baseline",
+                    "--n-jobs", "2",
+                    "--run-id", "random_forest_S1_baseline_v1",
+                ])
+            loader.assert_not_called()
+            experiment.assert_not_called()
+
+        with patch(
+            "air_quality.models.random_forest.run_real_data.load_random_forest_data"
+        ) as loader:
+            with self.assertRaisesRegex(ValueError, "only --n-jobs=1"):
+                dry_run("unused", "S1", "baseline", n_jobs=2)
+            loader.assert_not_called()
+
+        with tempfile.TemporaryDirectory() as output_dir, patch(
+            "air_quality.models.random_forest.run_real_data.run_baseline"
+        ) as baseline:
+            with self.assertRaisesRegex(ValueError, "only --n-jobs=1"):
+                run_experiment(
+                    self.train,
+                    self.validation,
+                    "S1",
+                    "baseline",
+                    "random_forest_S1_baseline_v1",
+                    output_dir=output_dir,
+                    n_jobs=2,
+                )
+            baseline.assert_not_called()
+
+    def test_baseline_captures_source_provenance_before_training(self):
+        events = []
+        original_provenance = runner_module.preprocessing_metadata
+        original_training = runner_module.train_and_validate
+
+        def capture_provenance(*args, **kwargs):
+            events.append("provenance")
+            return original_provenance(*args, **kwargs)
+
+        def train(*args, **kwargs):
+            events.append("training")
+            return original_training(*args, **kwargs)
+
+        with patch.object(
+            runner_module,
+            "preprocessing_metadata",
+            side_effect=capture_provenance,
+        ), patch.object(
+            runner_module,
+            "train_and_validate",
+            side_effect=train,
+        ):
+            run_baseline(self.train, self.validation, "S1", model_params={"n_estimators": 3})
+
+        self.assertEqual(events, ["provenance", "training"])
 
     def test_tuning_and_dry_run_require_full_train_manifest(self):
         train_without_manifest = replace(self.train, train_manifest_hours=None)
@@ -542,6 +619,35 @@ class RandomForestRealDataRunnerTests(unittest.TestCase):
         self.assertEqual(len(result["metadata"]["cv"]["folds"]), 2)
         self.assertEqual(result["metadata"]["cv"]["cv_rmse"], -result["search"].best_score_)
         self.assertEqual(result["metadata"]["best_params"], result["search"].best_params_)
+        search_metadata = result["metadata"]["search"]
+        self.assertEqual(
+            search_metadata["algorithm"],
+            "sklearn.model_selection.RandomizedSearchCV",
+        )
+        self.assertEqual(
+            search_metadata["param_distributions"],
+            {
+                f"model__{name}": values
+                for name, values in {
+                    "n_estimators": [3, 4],
+                    "max_depth": [4],
+                    "min_samples_leaf": [1],
+                    "max_features": [1.0],
+                    "max_samples": [None],
+                }.items()
+            },
+        )
+        self.assertEqual(search_metadata["n_iter_requested"], 2)
+        self.assertEqual(search_metadata["n_candidates_evaluated"], 2)
+        self.assertEqual(search_metadata["cv_splits"], 2)
+        self.assertEqual(search_metadata["cv_fit_count"], 4)
+        self.assertEqual(search_metadata["refit_count"], 1)
+        self.assertEqual(search_metadata["random_state"], 11)
+        self.assertEqual(search_metadata["n_jobs"], 1)
+        self.assertEqual(search_metadata["model_n_jobs"], 1)
+        self.assertEqual(search_metadata["optimization_metric"], "negative clipped RMSE")
+        self.assertEqual(search_metadata["best_params"], result["search"].best_params_)
+        self.assertEqual(search_metadata["best_cv_rmse"], -result["search"].best_score_)
         self.assertEqual(len(result["predictions"]), len(self.validation.X))
         pd.testing.assert_frame_equal(result["validation_keys"], self.validation.keys)
 

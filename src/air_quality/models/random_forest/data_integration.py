@@ -180,13 +180,22 @@ def preprocessing_metadata(scenario: str, manifest: dict) -> dict:
         capture_output=True,
         text=True,
     ).stdout.strip()
-    status = subprocess.run(
-        ["git", "status", "--porcelain"],
+    tracked_status = subprocess.run(
+        ["git", "status", "--porcelain", "--untracked-files=no"],
         cwd=repository_root,
         check=True,
         capture_output=True,
         text=True,
     ).stdout
+    untracked_files = subprocess.run(
+        ["git", "ls-files", "--others", "--exclude-standard"],
+        cwd=repository_root,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    tracked_files_dirty = bool(tracked_status.strip())
+    untracked_files_present = bool(untracked_files.strip())
     return {
         "data_version": manifest["data_version"],
         "feature_order_sha256": feature_order_hash(preprocessor.feature_list),
@@ -194,7 +203,9 @@ def preprocessing_metadata(scenario: str, manifest: dict) -> dict:
         "preprocessor_module": f"{PREPROCESSOR_MODULE}.FoldPreprocessor",
         "scale": False,
         "git_commit": git_commit,
-        "working_tree_dirty": bool(status.strip()),
+        "working_tree_dirty": tracked_files_dirty or untracked_files_present,
+        "tracked_files_dirty": tracked_files_dirty,
+        "untracked_files_present": untracked_files_present,
     }
 
 

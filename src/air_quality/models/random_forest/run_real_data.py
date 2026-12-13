@@ -104,6 +104,100 @@ def _validate_options(
         raise ValueError("verbose negatif olamaz.")
 
 
+def _validate_mode_parallelism(mode: str, n_jobs: int) -> None:
+    if mode == "baseline" and n_jobs != 1:
+        raise ValueError(
+            "Baseline mode supports only --n-jobs=1; use tune mode for parallel search."
+        )
+
+
+def _json_search_value(value: Any) -> Any:
+    if isinstance(value, np.generic):
+        return _json_search_value(value.item())
+    if isinstance(value, dict):
+        return {str(key): _json_search_value(item) for key, item in value.items()}
+    if isinstance(value, np.ndarray):
+        return [_json_search_value(item) for item in value.tolist()]
+    if isinstance(value, (list, tuple)):
+        return [_json_search_value(item) for item in value]
+    if (
+        value is None
+        or isinstance(value, (str, bool, int, float))
+    ):
+        return value
+    if hasattr(value, "dist") and hasattr(value, "args") and hasattr(value, "kwds"):
+        return {
+            "distribution": value.dist.name,
+            "args": _json_search_value(value.args),
+            "kwargs": _json_search_value(value.kwds),
+        }
+    if hasattr(value, "rvs"):
+        return {
+            "distribution": (
+                f"{type(value).__module__}.{type(value).__qualname__}"
+            ),
+            "repr": repr(value),
+        }
+    raise TypeError(
+        f"Search parameter value is not JSON serializable: {type(value).__name__}."
+    )
+
+
+def _search_metadata(search: RandomizedSearchCV) -> dict[str, Any]:
+    candidates = len(search.cv_results_["params"])
+    cv_splits = len(search.cv)
+    estimator = search.estimator.named_steps["model"]
+    return {
+        "algorithm": "sklearn.model_selection.RandomizedSearchCV",
+        "param_distributions": _json_search_value(search.param_distributions),
+        "n_iter_requested": search.n_iter,
+        "n_candidates_evaluated": candidates,
+        "cv_splits": cv_splits,
+        "cv_fit_count": candidates * cv_splits,
+        "refit_count": int(bool(search.refit)),
+        "random_state": search.random_state,
+        "n_jobs": search.n_jobs,
+        "model_n_jobs": estimator.n_jobs,
+        "optimization_metric": "negative clipped RMSE",
+        "best_params": _json_search_value(search.best_params_),
+        "best_cv_rmse": float(-search.best_score_),
+    }
+
+
+def _planned_search_metadata(
+    param_distributions: dict[str, Any],
+    *,
+    n_iter: int,
+    n_splits: int,
+    n_jobs: int,
+    random_state: int,
+) -> dict[str, Any]:
+    effective_space = {
+        f"model__{name}": _json_search_value(values)
+        for name, values in param_distributions.items()
+    }
+    finite_candidates = 1
+    for values in param_distributions.values():
+        if hasattr(values, "rvs"):
+            finite_candidates = n_iter
+            break
+        finite_candidates *= len(values)
+    candidates = min(n_iter, finite_candidates)
+    return {
+        "algorithm": "sklearn.model_selection.RandomizedSearchCV",
+        "param_distributions": effective_space,
+        "n_iter_requested": n_iter,
+        "n_candidates_evaluated": candidates,
+        "cv_splits": n_splits,
+        "cv_fit_count": candidates * n_splits,
+        "refit_count": 1,
+        "random_state": random_state,
+        "n_jobs": n_jobs,
+        "model_n_jobs": 1,
+        "optimization_metric": "negative clipped RMSE",
+    }
+
+
 def _validate_bundle_pair(
     train: RandomForestDataBundle,
     validation: RandomForestDataBundle,
@@ -196,8 +290,9 @@ def _experiment_metadata(
     n_iter: int | None = None,
     n_jobs: int = 1,
     verbose: int = 0,
+    source_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    metadata = preprocessing_metadata(scenario, train.manifest)
+    metadata = source_metadata or preprocessing_metadata(scenario, train.manifest)
     payload = {
         **metadata,
         "model_name": "RandomForestRegressor",
@@ -283,6 +378,7 @@ def run_baseline(
         raise ValueError("Baseline Random Forest n_jobs must be 1.")
     params["random_state"] = random_state
     params["n_jobs"] = 1
+    source_metadata = preprocessing_metadata(scenario, train.manifest)
     model, predictions, metrics = train_and_validate(
         train.X,
         y_train,
@@ -302,6 +398,7 @@ def run_baseline(
         cv=None,
         random_state=random_state,
         n_jobs=1,
+        source_metadata=source_metadata,
     )
     metadata["timings"] = {
         "training_seconds": metrics["training_seconds"],
@@ -342,6 +439,7 @@ def run_tuning(
         manifest_hours=train_manifest_hours,
         return_metadata=True,
     )
+    source_metadata = preprocessing_metadata(scenario, train.manifest)
     search_started = perf_counter()
     search = tune_model(
         train.X,
@@ -391,11 +489,13 @@ def run_tuning(
         n_iter=n_iter,
         n_jobs=n_jobs,
         verbose=verbose,
+        source_metadata=source_metadata,
     )
     metadata.update({
         "requested_model_params": dict(model_params or {}),
         "best_params": dict(search.best_params_),
         "cv_rmse": float(-search.best_score_),
+        "search": _search_metadata(search),
         "n_iter": n_iter,
         "n_jobs": n_jobs,
         "timings": {
@@ -468,6 +568,7 @@ def run_experiment(
     _validate_run_id(run_id, scenario)
     if mode not in ("baseline", "tune"):
         raise ValueError("mode must be 'baseline' or 'tune'.")
+    _validate_mode_parallelism(mode, n_jobs)
     _planned_output_paths(run_id, scenario, mode, output_dir)
     if mode == "baseline":
         baseline_random_state = random_state
@@ -525,6 +626,7 @@ def dry_run(
     _validate_options(n_iter, n_splits, gap_hours, n_jobs, random_state, verbose)
     if mode not in ("baseline", "tune"):
         raise ValueError("mode must be 'baseline' or 'tune'.")
+    _validate_mode_parallelism(mode, n_jobs)
     if run_id is not None:
         _validate_run_id(run_id, scenario)
     output_paths = None
@@ -593,6 +695,16 @@ def dry_run(
         n_jobs=n_jobs,
         verbose=verbose,
     )
+    search_plan = None
+    if mode == "tune":
+        search_plan = _planned_search_metadata(
+            DEFAULT_PARAM_DISTRIBUTIONS,
+            n_iter=n_iter,
+            n_splits=n_splits,
+            n_jobs=n_jobs,
+            random_state=random_state,
+        )
+        metadata["search"] = search_plan
     plan = {
         "dry_run": True,
         "training_started": False,
@@ -605,9 +717,10 @@ def dry_run(
         "pretransform_features": train.X.shape[1],
         "n_iter": n_iter if mode == "tune" else None,
         "param_distributions": (
-            DEFAULT_PARAM_DISTRIBUTIONS if mode == "tune" else None
+            search_plan["param_distributions"] if search_plan is not None else None
         ),
         "n_jobs": n_jobs,
+        "search": search_plan,
         "metadata": metadata,
     }
     return plan
@@ -686,6 +799,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         )
         if args.run_id is not None:
             _validate_run_id(args.run_id, args.scenario)
+        _validate_mode_parallelism(args.mode, args.n_jobs)
         if args.dry_run:
             plan = dry_run(
                 args.data_dir,
