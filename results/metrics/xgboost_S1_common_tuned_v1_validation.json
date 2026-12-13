@@ -1,0 +1,584 @@
+{
+  "run_id": "xgboost_S1_common_tuned_v1",
+  "model": "XGBoost",
+  "scenario": "S1",
+  "split": "validation",
+  "n_samples": 61823,
+  "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+  "feature_names": [
+    "station",
+    "wd",
+    "PM10",
+    "SO2",
+    "NO2",
+    "CO",
+    "O3",
+    "TEMP",
+    "PRES",
+    "DEWP",
+    "RAIN",
+    "WSPM",
+    "PM10_missing",
+    "SO2_missing",
+    "NO2_missing",
+    "CO_missing",
+    "O3_missing",
+    "TEMP_missing",
+    "PRES_missing",
+    "DEWP_missing",
+    "RAIN_missing",
+    "WSPM_missing",
+    "month",
+    "hour",
+    "dayofweek",
+    "is_weekend",
+    "hour_sin",
+    "hour_cos",
+    "month_sin",
+    "month_cos",
+    "TEMP_DEWP_DIFF",
+    "RH",
+    "wd_missing",
+    "wind_u",
+    "wind_v"
+  ],
+  "model_parameters": {
+    "objective": "reg:squarederror",
+    "base_score": null,
+    "booster": null,
+    "callbacks": null,
+    "colsample_bylevel": null,
+    "colsample_bynode": null,
+    "colsample_bytree": 1.0,
+    "device": "cpu",
+    "early_stopping_rounds": null,
+    "enable_categorical": true,
+    "eval_metric": "rmse",
+    "feature_types": null,
+    "feature_weights": null,
+    "gamma": null,
+    "grow_policy": null,
+    "importance_type": null,
+    "interaction_constraints": null,
+    "learning_rate": 0.03,
+    "max_bin": null,
+    "max_cat_threshold": null,
+    "max_cat_to_onehot": null,
+    "max_delta_step": null,
+    "max_depth": 5,
+    "max_leaves": null,
+    "min_child_weight": 1,
+    "missing": {
+      "nonfinite_float": "NaN"
+    },
+    "monotone_constraints": null,
+    "multi_strategy": null,
+    "n_estimators": 500,
+    "n_jobs": 1,
+    "num_parallel_tree": null,
+    "random_state": 42,
+    "reg_alpha": 0.01,
+    "reg_lambda": 10.0,
+    "sampling_method": null,
+    "scale_pos_weight": null,
+    "subsample": 0.8,
+    "tree_method": "hist",
+    "validate_parameters": null,
+    "verbosity": null
+  },
+  "dependency_versions": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.4.1",
+    "joblib": "1.6.0",
+    "pyarrow": "26.0.1",
+    "shap": "0.54.1",
+    "matplotlib": "3.11.2"
+  },
+  "regression_metrics": {
+    "rmse": 23.701739274823208,
+    "mae": 12.955080008191702,
+    "mse": 561.7724446516969,
+    "r2": 0.9160472853155778
+  },
+  "air_quality_metrics": {
+    "accuracy": 0.7086359445513806,
+    "per_class": {
+      "0": {
+        "precision": 0.6767094576892848,
+        "recall": 0.3533515731874145,
+        "f1": 0.4642760851981666,
+        "support": 7310
+      },
+      "1": {
+        "precision": 0.6774403571594662,
+        "recall": 0.809412679891093,
+        "f1": 0.7375696202531645,
+        "support": 17997
+      },
+      "2": {
+        "precision": 0.5424642464246424,
+        "recall": 0.5488646482635797,
+        "f1": 0.5456456788757331,
+        "support": 8984
+      },
+      "3": {
+        "precision": 0.7842478536767451,
+        "recall": 0.8221253284141092,
+        "f1": 0.8027400251077997,
+        "support": 17889
+      },
+      "4": {
+        "precision": 0.7544782251437963,
+        "recall": 0.7158895992515204,
+        "f1": 0.7346775484077452,
+        "support": 6413
+      },
+      "5": {
+        "precision": 0.9440776699029126,
+        "recall": 0.7526315789473684,
+        "f1": 0.8375538329026702,
+        "support": 3230
+      }
+    },
+    "macro_f1": 0.6870771317908799,
+    "weighted_f1": 0.7011465267761563,
+    "confusion_matrix": [
+      [
+        2583,
+        4676,
+        43,
+        7,
+        1,
+        0
+      ],
+      [
+        1234,
+        14567,
+        1904,
+        291,
+        1,
+        0
+      ],
+      [
+        0,
+        1992,
+        4931,
+        2052,
+        9,
+        0
+      ],
+      [
+        0,
+        259,
+        2178,
+        14707,
+        732,
+        13
+      ],
+      [
+        0,
+        2,
+        19,
+        1670,
+        4591,
+        131
+      ],
+      [
+        0,
+        7,
+        15,
+        26,
+        751,
+        2431
+      ]
+    ],
+    "within_one_level_accuracy": 0.9887905795577697
+  },
+  "training_seconds": 20.289721488952637,
+  "prediction_seconds": 0.35426299999926414,
+  "optimization_seconds": 331.5638159000009,
+  "best_cv_rmse": 25.032697924625058,
+  "rolling_24h": {
+    "total_observations": 61823,
+    "valid_windows": 61241,
+    "coverage_ratio": 0.9905860278537114,
+    "min_periods": 18,
+    "regression_metrics": {
+      "rmse": 14.698693602432552,
+      "mae": 9.20206277711315,
+      "mse": 216.05159361819162,
+      "r2": 0.9556945652873414
+    },
+    "air_quality_metrics": {
+      "accuracy": 0.8095393608856811,
+      "per_class": {
+        "0": {
+          "precision": 0.6367226061204343,
+          "recall": 0.25215011727912434,
+          "f1": 0.3612433492019042,
+          "support": 2558
+        },
+        "1": {
+          "precision": 0.8365611482500983,
+          "recall": 0.8890920488977119,
+          "f1": 0.8620270475611609,
+          "support": 19142
+        },
+        "2": {
+          "precision": 0.6471032270239668,
+          "recall": 0.7023760753789431,
+          "f1": 0.6736077006187997,
+          "support": 9764
+        },
+        "3": {
+          "precision": 0.8551040814471411,
+          "recall": 0.8836182603794852,
+          "f1": 0.8691273617591352,
+          "support": 21292
+        },
+        "4": {
+          "precision": 0.7964107676969093,
+          "recall": 0.7133416681550276,
+          "f1": 0.7525909176559261,
+          "support": 5599
+        },
+        "5": {
+          "precision": 0.990304098721904,
+          "recall": 0.7785862785862786,
+          "f1": 0.8717749757516974,
+          "support": 2886
+        }
+      },
+      "macro_f1": 0.7317285587581038,
+      "weighted_f1": 0.8039915536171293,
+      "confusion_matrix": [
+        [
+          645,
+          1913,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          368,
+          17019,
+          1724,
+          31,
+          0,
+          0
+        ],
+        [
+          0,
+          1320,
+          6858,
+          1586,
+          0,
+          0
+        ],
+        [
+          0,
+          90,
+          2002,
+          18814,
+          386,
+          0
+        ],
+        [
+          0,
+          2,
+          14,
+          1567,
+          3994,
+          22
+        ],
+        [
+          0,
+          0,
+          0,
+          4,
+          635,
+          2247
+        ]
+      ],
+      "within_one_level_accuracy": 0.9976976208749041
+    },
+    "air_quality_error": null
+  },
+  "prediction_policy": "clip_zero",
+  "policies": {
+    "class_conversion": "shared_upper_inclusive",
+    "negative_predictions": "clip_zero_before_evaluation",
+    "rolling_24h_coverage": "18_paired_hours_within_same_split",
+    "rolling_min_periods": 18
+  },
+  "experiment": {
+    "mode": "tune",
+    "split": "validation",
+    "n_samples": 61823,
+    "contract_id": [
+      "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+      "fe003844cbdbe4c138bc0784e2da8b4ac058c2af3ea3da19b7c28cfc300a17f8",
+      "6d60ba57dc1f3731a9d2bf0d72c29c4d01bcb0d634ced9bf7dd26f99d14a6668"
+    ],
+    "raw_feature_names": [
+      "station",
+      "wd",
+      "PM10",
+      "SO2",
+      "NO2",
+      "CO",
+      "O3",
+      "TEMP",
+      "PRES",
+      "DEWP",
+      "RAIN",
+      "WSPM",
+      "PM10_missing",
+      "SO2_missing",
+      "NO2_missing",
+      "CO_missing",
+      "O3_missing",
+      "TEMP_missing",
+      "PRES_missing",
+      "DEWP_missing",
+      "RAIN_missing",
+      "WSPM_missing",
+      "month",
+      "hour",
+      "dayofweek",
+      "is_weekend",
+      "hour_sin",
+      "hour_cos",
+      "month_sin",
+      "month_cos",
+      "TEMP_DEWP_DIFF",
+      "RH",
+      "wd_missing",
+      "wind_u",
+      "wind_v"
+    ],
+    "raw_feature_order_sha256": "4603b48728a6d9db105885e77d3fd1da4a358ecf14745563c3961db3294ac180",
+    "transformed_feature_names": [
+      "PM10",
+      "SO2",
+      "NO2",
+      "CO",
+      "O3",
+      "TEMP",
+      "PRES",
+      "DEWP",
+      "RAIN",
+      "WSPM",
+      "PM10_missing",
+      "SO2_missing",
+      "NO2_missing",
+      "CO_missing",
+      "O3_missing",
+      "TEMP_missing",
+      "PRES_missing",
+      "DEWP_missing",
+      "RAIN_missing",
+      "WSPM_missing",
+      "month",
+      "hour",
+      "dayofweek",
+      "is_weekend",
+      "hour_sin",
+      "hour_cos",
+      "month_sin",
+      "month_cos",
+      "TEMP_DEWP_DIFF",
+      "RH",
+      "wd_missing",
+      "wind_u",
+      "wind_v",
+      "station_Aotizhongxin",
+      "station_Changping",
+      "station_Dingling",
+      "station_Dongsi",
+      "station_Guanyuan",
+      "station_Gucheng",
+      "station_Huairou",
+      "station_Nongzhanguan",
+      "station_Shunyi",
+      "station_Tiantan",
+      "station_Wanliu",
+      "station_Wanshouxigong",
+      "wd_E",
+      "wd_ENE",
+      "wd_ESE",
+      "wd_N",
+      "wd_NE",
+      "wd_NNE",
+      "wd_NNW",
+      "wd_NW",
+      "wd_S",
+      "wd_SE",
+      "wd_SSE",
+      "wd_SSW",
+      "wd_SW",
+      "wd_W",
+      "wd_WNW",
+      "wd_WSW",
+      "wd___MISSING__"
+    ],
+    "preprocessor_class": "air_quality.features.fold_preprocessor.FoldPreprocessor",
+    "preprocessor": {
+      "class": "FoldPreprocessor",
+      "module": "air_quality.features.fold_preprocessor",
+      "params": {
+        "feature_list": [
+          "station",
+          "wd",
+          "PM10",
+          "SO2",
+          "NO2",
+          "CO",
+          "O3",
+          "TEMP",
+          "PRES",
+          "DEWP",
+          "RAIN",
+          "WSPM",
+          "PM10_missing",
+          "SO2_missing",
+          "NO2_missing",
+          "CO_missing",
+          "O3_missing",
+          "TEMP_missing",
+          "PRES_missing",
+          "DEWP_missing",
+          "RAIN_missing",
+          "WSPM_missing",
+          "month",
+          "hour",
+          "dayofweek",
+          "is_weekend",
+          "hour_sin",
+          "hour_cos",
+          "month_sin",
+          "month_cos",
+          "TEMP_DEWP_DIFF",
+          "RH",
+          "wd_missing",
+          "wind_u",
+          "wind_v"
+        ],
+        "scale": false
+      },
+      "local_source_sha256": "f6601f93808038afa6844b952aef13db4c8679119c27387f042385e585afa975",
+      "source_commit": "e057c89ecc5bf82123e43ebb2af95986c3185016",
+      "git_blob_oid": "b6d0bb7e2fda5bfc5fb7470e2f97eb140dd089eb"
+    },
+    "git": {
+      "head_commit": "ce2e2b263d5004d0ea87fa63b331d0193641fa4f",
+      "working_tree_dirty": true,
+      "xgboost_code_commit": "ce2e2b263d5004d0ea87fa63b331d0193641fa4f"
+    },
+    "preprocessing_version": "common_fold_preprocessor",
+    "prediction_policy": "clip_zero",
+    "allow_boundary_history": true,
+    "use_lagged_pm25": true,
+    "cv_n_splits": 3,
+    "random_state": 42,
+    "model_random_state": 42,
+    "search_settings": {
+      "n_iter": 12,
+      "n_jobs": 1,
+      "verbose": 2,
+      "scoring": "clip_zero_rmse",
+      "param_distributions": {
+        "n_estimators": [
+          100,
+          200,
+          300,
+          500,
+          800
+        ],
+        "learning_rate": [
+          0.01,
+          0.03,
+          0.05,
+          0.1,
+          0.2
+        ],
+        "max_depth": [
+          3,
+          4,
+          5,
+          6,
+          8
+        ],
+        "min_child_weight": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "subsample": [
+          0.6,
+          0.8,
+          1.0
+        ],
+        "colsample_bytree": [
+          0.6,
+          0.8,
+          1.0
+        ],
+        "reg_alpha": [
+          0.0,
+          0.01,
+          0.1,
+          1.0
+        ],
+        "reg_lambda": [
+          0.1,
+          1.0,
+          5.0,
+          10.0
+        ]
+      },
+      "evaluated_candidates": 12
+    },
+    "best_params": {
+      "model__subsample": 0.8,
+      "model__reg_lambda": 10.0,
+      "model__reg_alpha": 0.01,
+      "model__n_estimators": 500,
+      "model__min_child_weight": 1,
+      "model__max_depth": 5,
+      "model__learning_rate": 0.03,
+      "model__colsample_bytree": 1.0
+    },
+    "input_sha256": {
+      "train": {
+        "tuning_contract_manifest.json": "fe003844cbdbe4c138bc0784e2da8b4ac058c2af3ea3da19b7c28cfc300a17f8",
+        "split_manifest.csv": "6d60ba57dc1f3731a9d2bf0d72c29c4d01bcb0d634ced9bf7dd26f99d14a6668",
+        "S1_X_train_raw_pretransform.parquet": "f2e0ae04137df7382f560824c0edf4bcc37be4c58ba2a7ab8b3cab4321b5d098",
+        "y_train.parquet": "2c6ae9ea0ad2b6b4301272972879a4fb0c608019f8110d5d9caa93eac7fdf614",
+        "keys_train.parquet": "21e16871a552f269ac6b39c6d069d869ad6a5e95f015a0b5eec91b1859c7e4af",
+        "S2_full_context_train_pretransform.parquet": "0449ffbcabbe33354b3980360d7f652bd91106d9145010dcef816c346ca3e36f"
+      },
+      "validation": {
+        "tuning_contract_manifest.json": "fe003844cbdbe4c138bc0784e2da8b4ac058c2af3ea3da19b7c28cfc300a17f8",
+        "split_manifest.csv": "6d60ba57dc1f3731a9d2bf0d72c29c4d01bcb0d634ced9bf7dd26f99d14a6668",
+        "S1_X_val_raw_pretransform.parquet": "9f9af3da81c03e0e5463e89368c11bbfb3b373c10f6632644e608e489ba11f7a",
+        "y_val.parquet": "06301c850d5b8092a62645d40e44d7e6019cd14cadae3006b436968508b0fdd1",
+        "keys_val.parquet": "bbe46a973d1f856d20f92c6f1e9425e044cf381e89686aa01bf27578b2e7fae3",
+        "S2_full_context_val_pretransform.parquet": "fc3e455ede6de0990bf4341ca4daff0018fe1c17eedc30338a92af7385c12e79"
+      }
+    },
+    "class_conversion_status": "Seçilen sınıf kuralının ekip karşılaştırmasındaki kullanımı geçicidir.",
+    "class_conversion_policy": "shared_upper_inclusive",
+    "class_metrics_provisional": true,
+    "rolling_24h_status": "Seçilen kapsamayla hesaplandı.",
+    "rolling_24h_policy": "18_paired_hours_within_same_split",
+    "rolling_min_periods": 18,
+    "optimization_includes_refit": true
+  }
+}
