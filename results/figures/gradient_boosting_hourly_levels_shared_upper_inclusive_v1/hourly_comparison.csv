@@ -1,0 +1,3 @@
+scenario,run_id,split,scale,class_policy,n_samples,accuracy,macro_precision,macro_recall,macro_f1,weighted_f1,within_one_level_accuracy
+S1,gradient_boosting_S1_common_tuned_v1,validation,hourly,shared_upper_inclusive,61823,0.6978147291461106,0.7146117881314797,0.6604635938743955,0.6797973095336683,0.6920966570154229,0.9883861993109361
+S2,gradient_boosting_S2_common_tuned_v1,validation,hourly,shared_upper_inclusive,61823,0.8149070734192776,0.8266787106344928,0.8022563668320474,0.8112261964127621,0.8121878928769736,0.9969428853339372
