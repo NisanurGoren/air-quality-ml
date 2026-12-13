@@ -117,11 +117,13 @@ class RandomForestRealDataRunnerTests(unittest.TestCase):
         args = build_parser().parse_args([
             "--scenario", "S2", "--mode", "tune", "--data-dir", "data",
             "--n-iter", "4", "--n-splits", "2", "--gap-hours", "1",
-            "--n-jobs", "-1", "--run-id", "random_forest_S2_tuned_v1",
+            "--n-jobs", "2", "--random-state", "17", "--verbose", "2",
+            "--run-id", "random_forest_S2_tuned_v1",
             "--output-dir", "runs", "--dry-run",
         ])
         self.assertEqual((args.scenario, args.mode), ("S2", "tune"))
-        self.assertEqual((args.n_iter, args.n_splits, args.gap_hours, args.n_jobs), (4, 2, 1, -1))
+        self.assertEqual((args.n_iter, args.n_splits, args.gap_hours, args.n_jobs), (4, 2, 1, 2))
+        self.assertEqual((args.random_state, args.verbose), (17, 2))
         self.assertEqual(args.run_id, "random_forest_S2_tuned_v1")
         self.assertEqual(args.output_dir, "runs")
         self.assertTrue(args.dry_run)
@@ -134,13 +136,16 @@ class RandomForestRealDataRunnerTests(unittest.TestCase):
             ["--n-splits", "1"],
             ["--gap-hours", "-1"],
             ["--n-jobs", "0"],
+            ["--n-jobs", "-1"],
+            ["--random-state", "-1"],
+            ["--verbose", "-1"],
         ):
             with self.subTest(arguments=arguments), contextlib.redirect_stderr(
                 io.StringIO()
             ), self.assertRaises(SystemExit):
                 build_parser().parse_args(arguments)
 
-    def test_default_and_non_dry_run_cli_never_start_training(self):
+    def test_default_cli_requires_run_id_before_loading_data(self):
         with patch(
             "air_quality.models.random_forest.run_real_data.load_random_forest_data"
         ) as loader:
@@ -149,21 +154,74 @@ class RandomForestRealDataRunnerTests(unittest.TestCase):
                 main([])
             self.assertEqual(error.exception.code, 2)
             loader.assert_not_called()
-        self.assertIn(TRAINING_BLOCK_MESSAGE, stderr.getvalue())
+        self.assertIn("--run-id", stderr.getvalue())
 
-    def test_cli_rejects_real_training_until_team_decisions(self):
-        with tempfile.TemporaryDirectory() as output_dir, patch(
-            "air_quality.models.random_forest.run_real_data.load_random_forest_data"
-        ) as loader:
-            with self.assertRaises(SystemExit) as error:
-                main([
+    def test_real_tuning_cli_calls_experiment_with_full_parameters(self):
+        with tempfile.TemporaryDirectory() as output_dir:
+            fake_result = {
+                "metrics": {"rmse": 1.0},
+                "output_paths": {"pipeline": Path(output_dir) / "pipeline.joblib"},
+            }
+            with patch(
+                "air_quality.models.random_forest.run_real_data.load_random_forest_data",
+                side_effect=lambda directory, scenario, split: (
+                    self.train if split == "train" else self.validation
+                ),
+            ), patch(
+                "air_quality.models.random_forest.run_real_data.run_experiment",
+                return_value=fake_result,
+            ) as experiment:
+                result = main([
                     "--mode", "tune",
                     "--run-id", "random_forest_S1_tuned_v1",
                     "--output-dir", output_dir,
+                    "--n-iter", "4",
+                    "--n-splits", "2",
+                    "--gap-hours", "1",
+                    "--n-jobs", "2",
+                    "--random-state", "17",
+                    "--verbose", "2",
                 ])
-            self.assertEqual(error.exception.code, 2)
-            loader.assert_not_called()
-            self.assertEqual(list(Path(output_dir).iterdir()), [])
+            self.assertIs(result, fake_result)
+            experiment.assert_called_once()
+            kwargs = experiment.call_args.kwargs
+            self.assertEqual(
+                (kwargs["n_iter"], kwargs["n_splits"], kwargs["gap_hours"]),
+                (4, 2, 1),
+            )
+            self.assertEqual(
+                (kwargs["n_jobs"], kwargs["random_state"], kwargs["verbose"]),
+                (2, 17, 2),
+            )
+
+    def test_real_baseline_cli_calls_experiment_with_full_parameters(self):
+        with tempfile.TemporaryDirectory() as output_dir:
+            fake_result = {
+                "metrics": {"rmse": 1.0},
+                "output_paths": {"pipeline": Path(output_dir) / "pipeline.joblib"},
+            }
+            with patch(
+                "air_quality.models.random_forest.run_real_data.load_random_forest_data",
+                side_effect=lambda directory, scenario, split: (
+                    self.train if split == "train" else self.validation
+                ),
+            ), patch(
+                "air_quality.models.random_forest.run_real_data.run_experiment",
+                return_value=fake_result,
+            ) as experiment:
+                result = main([
+                    "--scenario", "S2",
+                    "--mode", "baseline",
+                    "--run-id", "random_forest_S2_baseline_v1",
+                    "--output-dir", output_dir,
+                    "--n-jobs", "1",
+                    "--random-state", "23",
+                    "--verbose", "0",
+                ])
+            self.assertIs(result, fake_result)
+            kwargs = experiment.call_args.kwargs
+            self.assertEqual(kwargs["n_jobs"], 1)
+            self.assertEqual(kwargs["random_state"], 23)
 
     def test_dry_run_loads_only_train_and_validation_without_fit_predict_or_search(self):
         calls = []

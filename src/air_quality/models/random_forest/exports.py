@@ -155,6 +155,15 @@ def _validate_result(result: Mapping[str, Any], run_id: str) -> tuple[
         raise ValueError("fold_preprocessor_sha256 must be a SHA-256 hex digest.")
     if "feature_order_sha256" not in metadata:
         raise ValueError("Experiment metadata must include feature_order_sha256.")
+    if not isinstance(metadata.get("random_state"), int) or isinstance(metadata["random_state"], bool):
+        raise ValueError("Experiment metadata must include a valid random_state.")
+    model_params = metadata.get("model_params")
+    if not isinstance(model_params, Mapping):
+        raise ValueError("Experiment metadata must include model parameters.")
+    if model_params.get("random_state") != metadata["random_state"]:
+        raise ValueError("Model random_state differs from experiment metadata.")
+    if model_params.get("n_jobs") != 1:
+        raise ValueError("Random Forest model n_jobs must be 1.")
     if "versions" not in metadata or not isinstance(metadata["versions"], Mapping):
         raise ValueError("Experiment metadata must include dependency versions.")
 

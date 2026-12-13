@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
+import subprocess
+import tempfile
+from importlib.metadata import PackageNotFoundError, version
+from numbers import Integral
 from pathlib import Path
 from time import perf_counter
 from typing import Any
@@ -47,6 +52,56 @@ TRAINING_BLOCK_MESSAGE = (
     "Gerçek model eğitimi ve tuning ekip kararları kesinleşene kadar kapalıdır. "
     "Veri ve plan doğrulaması için --dry-run kullanın."
 )
+
+
+def _dependency_versions() -> dict[str, str | None]:
+    packages = ["numpy", "pandas", "scikit-learn", "joblib", "pyarrow"]
+    versions = {
+        "python": platform.python_version(),
+        "numpy": None,
+        "pandas": None,
+        "scikit_learn": None,
+    }
+    for package in packages:
+        try:
+            value = version(package)
+        except PackageNotFoundError:
+            value = None
+        key = "scikit_learn" if package == "scikit-learn" else package
+        versions[key] = value
+    return versions
+
+
+def _validate_options(
+    n_iter: int,
+    n_splits: int,
+    gap_hours: int,
+    n_jobs: int,
+    random_state: int,
+    verbose: int,
+) -> None:
+    for name, value in (
+        ("n_iter", n_iter),
+        ("n_splits", n_splits),
+        ("gap_hours", gap_hours),
+        ("n_jobs", n_jobs),
+        ("random_state", random_state),
+        ("verbose", verbose),
+    ):
+        if isinstance(value, bool) or not isinstance(value, Integral):
+            raise ValueError(f"{name} bir tam sayı olmalı.")
+    if n_iter < 1:
+        raise ValueError("n_iter en az 1 olmalı.")
+    if n_splits < 2:
+        raise ValueError("n_splits en az 2 olmalı.")
+    if gap_hours < 0:
+        raise ValueError("gap_hours negatif olamaz.")
+    if n_jobs < 1:
+        raise ValueError("n_jobs en az 1 olmalı.")
+    if not 0 <= random_state <= 2**32 - 1:
+        raise ValueError("random_state 0 ile 2**32-1 arasında olmalı.")
+    if verbose < 0:
+        raise ValueError("verbose negatif olamaz.")
 
 
 def _validate_bundle_pair(
@@ -136,25 +191,38 @@ def _experiment_metadata(
     *,
     model_params: dict[str, Any] | None,
     cv: dict[str, Any] | None,
+    run_id: str | None = None,
+    random_state: int = 42,
+    n_iter: int | None = None,
+    n_jobs: int = 1,
+    verbose: int = 0,
 ) -> dict[str, Any]:
     metadata = preprocessing_metadata(scenario, train.manifest)
-    return {
+    payload = {
         **metadata,
         "model_name": "RandomForestRegressor",
         "scenario": scenario,
         "mode": mode,
         "feature_order": features,
+        "preprocessing_feature_count": len(features),
         "train_rows": len(train.X),
         "validation_rows": len(validation.X),
         "model_params": model_params,
+        "random_state": random_state,
+        "n_iter": n_iter,
+        "n_jobs": n_jobs,
+        "verbose": verbose,
         "cv": cv,
-        "versions": {
-            "python": platform.python_version(),
-            "numpy": np.__version__,
-            "pandas": pd.__version__,
-            "scikit_learn": sklearn.__version__,
+        "versions": _dependency_versions(),
+        "input_sha256": {
+            "train": dict(train.source_sha256 or {}),
+            "validation": dict(validation.source_sha256 or {}),
         },
+        "negative_prediction_policy": "np.clip(y_pred, 0.0, None)",
     }
+    if run_id is not None:
+        payload["run_id"] = run_id
+    return payload
 
 
 def _validation_metrics(y_true: np.ndarray, predictions: np.ndarray) -> dict[str, float]:
@@ -200,15 +268,27 @@ def run_baseline(
     scenario: str,
     *,
     model_params: dict[str, Any] | None = None,
+    random_state: int | None = None,
 ) -> dict[str, Any]:
     """Train on train bundle only and evaluate aligned validation rows."""
     y_train, y_validation, features = _validate_bundle_pair(train, validation, scenario)
+    params = dict(model_params or {})
+    if random_state is None:
+        random_state = params.get("random_state", 42)
+    if isinstance(random_state, bool) or not isinstance(random_state, Integral):
+        raise ValueError("random_state must be an integer.")
+    if "random_state" in params and params["random_state"] != random_state:
+        raise ValueError("model_params random_state must match random_state.")
+    if "n_jobs" in params and params["n_jobs"] != 1:
+        raise ValueError("Baseline Random Forest n_jobs must be 1.")
+    params["random_state"] = random_state
+    params["n_jobs"] = 1
     model, predictions, metrics = train_and_validate(
         train.X,
         y_train,
         validation.X,
         y_validation,
-        model_params=model_params,
+        model_params=params,
         preprocessor=train.preprocessor,
     )
     estimator = model.named_steps["model"] if isinstance(model, Pipeline) else model
@@ -220,6 +300,8 @@ def run_baseline(
         features,
         model_params=estimator.get_params(),
         cv=None,
+        random_state=random_state,
+        n_jobs=1,
     )
     metadata["timings"] = {
         "training_seconds": metrics["training_seconds"],
@@ -305,6 +387,10 @@ def run_tuning(
         features,
         model_params=estimator.get_params(),
         cv=cv,
+        random_state=random_state,
+        n_iter=n_iter,
+        n_jobs=n_jobs,
+        verbose=verbose,
     )
     metadata.update({
         "requested_model_params": dict(model_params or {}),
@@ -339,6 +425,13 @@ def _planned_output_paths(
         raise ValueError("mode must be 'baseline' or 'tune'.")
     _validate_run_id(run_id, scenario)
     root = Path(output_dir).resolve()
+    if root.exists() and not root.is_dir():
+        raise FileExistsError(f"Output path is not a directory: {root}")
+    writable_parent = root
+    while not writable_parent.exists():
+        writable_parent = writable_parent.parent
+    if not os.access(writable_parent, os.W_OK):
+        raise PermissionError(f"Output directory is not writable: {writable_parent}")
     artifact_dir = root / "artifacts" / run_id
     paths = {
         "artifact_directory": artifact_dir,
@@ -371,13 +464,24 @@ def run_experiment(
     verbose: int = 0,
 ) -> dict[str, Any]:
     """Train and export one baseline or tuning experiment."""
+    _validate_options(n_iter, n_splits, gap_hours, n_jobs, random_state, verbose)
+    _validate_run_id(run_id, scenario)
+    if mode not in ("baseline", "tune"):
+        raise ValueError("mode must be 'baseline' or 'tune'.")
     _planned_output_paths(run_id, scenario, mode, output_dir)
     if mode == "baseline":
+        baseline_random_state = random_state
+        if model_params is not None and "random_state" in model_params:
+            if random_state == 42:
+                baseline_random_state = model_params["random_state"]
+            elif model_params["random_state"] != random_state:
+                raise ValueError("model_params random_state must match random_state.")
         result = run_baseline(
             train,
             validation,
             scenario,
             model_params=model_params,
+            random_state=baseline_random_state,
         )
     else:
         result = run_tuning(
@@ -393,6 +497,7 @@ def run_experiment(
             random_state=random_state,
             verbose=verbose,
         )
+    result["metadata"]["run_id"] = run_id
     result["output_paths"] = save_run_outputs(
         result,
         run_id,
@@ -414,10 +519,14 @@ def dry_run(
     model_params: dict[str, Any] | None = None,
     run_id: str | None = None,
     output_dir: str | Path = ".",
+    verbose: int = 0,
 ) -> dict[str, Any]:
     """Validate inputs and report the plan without fitting or predicting."""
+    _validate_options(n_iter, n_splits, gap_hours, n_jobs, random_state, verbose)
     if mode not in ("baseline", "tune"):
         raise ValueError("mode must be 'baseline' or 'tune'.")
+    if run_id is not None:
+        _validate_run_id(run_id, scenario)
     output_paths = None
     if run_id is not None:
         output_paths = {
@@ -462,7 +571,14 @@ def dry_run(
             "folds": cv_folds,
         }
 
-    planned_model_params = build_model(**(model_params or {})).get_params()
+    planned_model_params = dict(model_params or {})
+    if "random_state" in planned_model_params and planned_model_params["random_state"] != random_state:
+        raise ValueError("model_params random_state must match random_state.")
+    if "n_jobs" in planned_model_params and planned_model_params["n_jobs"] != 1:
+        raise ValueError("Random Forest n_jobs must be 1.")
+    planned_model_params["random_state"] = random_state
+    planned_model_params["n_jobs"] = 1
+    planned_model_params = build_model(**planned_model_params).get_params()
     metadata = _experiment_metadata(
         train,
         validation,
@@ -471,6 +587,11 @@ def dry_run(
         features,
         model_params=planned_model_params,
         cv=cv,
+        run_id=run_id,
+        random_state=random_state,
+        n_iter=n_iter if mode == "tune" else None,
+        n_jobs=n_jobs,
+        verbose=verbose,
     )
     plan = {
         "dry_run": True,
@@ -513,10 +634,24 @@ def _nonnegative_int(value: str) -> int:
     return parsed
 
 
+def _random_state(value: str) -> int:
+    parsed = int(value)
+    if not 0 <= parsed <= 2**32 - 1:
+        raise argparse.ArgumentTypeError("must be between 0 and 4294967295")
+    return parsed
+
+
+def _verbose(value: str) -> int:
+    parsed = int(value)
+    if parsed < 0:
+        raise argparse.ArgumentTypeError("must be non-negative")
+    return parsed
+
+
 def _jobs(value: str) -> int:
     parsed = int(value)
-    if parsed == 0:
-        raise argparse.ArgumentTypeError("must be non-zero")
+    if parsed < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
     return parsed
 
 
@@ -529,6 +664,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--n-splits", type=_split_count, default=3)
     parser.add_argument("--gap-hours", type=_nonnegative_int, default=0)
     parser.add_argument("--n-jobs", type=_jobs, default=1)
+    parser.add_argument("--random-state", type=_random_state, default=42)
+    parser.add_argument("--verbose", type=_verbose, default=0)
     parser.add_argument("--run-id")
     parser.add_argument("--output-dir", default=".")
     parser.add_argument("--dry-run", action="store_true")
@@ -538,22 +675,78 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> dict[str, Any]:
     parser = build_parser()
     args = parser.parse_args(argv)
-    if not args.dry_run:
-        parser.error(TRAINING_BLOCK_MESSAGE)
+    try:
+        _validate_options(
+            args.n_iter,
+            args.n_splits,
+            args.gap_hours,
+            args.n_jobs,
+            args.random_state,
+            args.verbose,
+        )
+        if args.run_id is not None:
+            _validate_run_id(args.run_id, args.scenario)
+        if args.dry_run:
+            plan = dry_run(
+                args.data_dir,
+                args.scenario,
+                args.mode,
+                n_iter=args.n_iter,
+                n_splits=args.n_splits,
+                gap_hours=args.gap_hours,
+                n_jobs=args.n_jobs,
+                random_state=args.random_state,
+                verbose=args.verbose,
+                run_id=args.run_id,
+                output_dir=args.output_dir,
+            )
+            print(json.dumps(plan, ensure_ascii=False, indent=2, allow_nan=False))
+            return plan
+        if args.run_id is None:
+            parser.error("Gerçek baseline/tune çalışması için --run-id zorunludur.")
 
-    plan = dry_run(
-        args.data_dir,
-        args.scenario,
-        args.mode,
-        n_iter=args.n_iter,
-        n_splits=args.n_splits,
-        gap_hours=args.gap_hours,
-        n_jobs=args.n_jobs,
-        run_id=args.run_id,
-        output_dir=args.output_dir,
-    )
-    print(json.dumps(plan, ensure_ascii=False, indent=2, allow_nan=False))
-    return plan
+        print(
+            f"{args.scenario} / {args.mode} — run_id={args.run_id} — "
+            "gerçek eğitim başlıyor.",
+            flush=True,
+        )
+        train = load_random_forest_data(args.data_dir, args.scenario, "train")
+        validation = load_random_forest_data(args.data_dir, args.scenario, "validation")
+        params = {"random_state": args.random_state, "n_jobs": 1}
+        result = run_experiment(
+            train,
+            validation,
+            args.scenario,
+            args.mode,
+            args.run_id,
+            output_dir=args.output_dir,
+            model_params=params,
+            n_iter=args.n_iter,
+            n_splits=args.n_splits,
+            gap_hours=args.gap_hours,
+            n_jobs=args.n_jobs,
+            random_state=args.random_state,
+            verbose=args.verbose,
+        )
+        print(
+            json.dumps(
+                {
+                    "run_id": args.run_id,
+                    "scenario": args.scenario,
+                    "mode": args.mode,
+                    "metrics": result["metrics"],
+                    "output_paths": {
+                        name: str(path) for name, path in result["output_paths"].items()
+                    },
+                },
+                ensure_ascii=False,
+                indent=2,
+                allow_nan=False,
+            )
+        )
+        return result
+    except (OSError, ValueError, TypeError, ImportError) as error:
+        parser.error(str(error))
 
 
 if __name__ == "__main__":

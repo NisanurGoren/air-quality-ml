@@ -32,6 +32,7 @@ class RandomForestDataBundle:
     timestamps: pd.DatetimeIndex
     preprocessor: FoldPreprocessor
     train_manifest_hours: pd.DatetimeIndex | None = None
+    source_sha256: dict[str, str] | None = None
 
 
 def feature_order_hash(feature_list) -> str:
@@ -116,6 +117,21 @@ def load_random_forest_data(directory, scenario: str, split: str):
             raise ValueError("Train manifest hours must be timezone-naive.")
         if not train_manifest_hours.equals(train_manifest_hours.floor("h")):
             raise ValueError("Train manifest hours must be aligned to exact hours.")
+    root = Path(directory)
+    tag = "val" if split == "validation" else "train"
+    source_names = [
+        "tuning_contract_manifest.json",
+        f"{scenario}_X_{tag}_raw_pretransform.parquet",
+        f"y_{tag}.parquet",
+        f"keys_{tag}.parquet",
+        "split_manifest.csv",
+    ]
+    if scenario == "S2":
+        source_names.append(f"S2_full_context_{tag}_pretransform.parquet")
+    source_sha256 = {
+        name: hashlib.sha256((root / name).read_bytes()).hexdigest()
+        for name in source_names
+    }
     return RandomForestDataBundle(
         X=X,
         y=y,
@@ -124,6 +140,7 @@ def load_random_forest_data(directory, scenario: str, split: str):
         timestamps=timestamps,
         preprocessor=preprocessor,
         train_manifest_hours=train_manifest_hours,
+        source_sha256=source_sha256,
     )
 
 
@@ -163,6 +180,13 @@ def preprocessing_metadata(scenario: str, manifest: dict) -> dict:
         capture_output=True,
         text=True,
     ).stdout.strip()
+    status = subprocess.run(
+        ["git", "status", "--porcelain"],
+        cwd=repository_root,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
     return {
         "data_version": manifest["data_version"],
         "feature_order_sha256": feature_order_hash(preprocessor.feature_list),
@@ -170,6 +194,7 @@ def preprocessing_metadata(scenario: str, manifest: dict) -> dict:
         "preprocessor_module": f"{PREPROCESSOR_MODULE}.FoldPreprocessor",
         "scale": False,
         "git_commit": git_commit,
+        "working_tree_dirty": bool(status.strip()),
     }
 
 
