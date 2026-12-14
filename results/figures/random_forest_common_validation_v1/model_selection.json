@@ -1,0 +1,116 @@
+{
+  "selection_metric": "rmse",
+  "selection_split": "validation",
+  "selection_rule": "Choose the lowest full-precision external validation RMSE per scenario; prefer baseline for an exact tie.",
+  "scenarios": {
+    "S1": {
+      "selected_run_id": "random_forest_S1_common_baseline_v1",
+      "selected_rmse": 23.148891825682306,
+      "alternative_run_id": "random_forest_S1_common_tuned_v1",
+      "alternative_rmse": 23.50296298457875,
+      "alternative_minus_selected_rmse": 0.3540711588964456,
+      "source_commit": "559cdb624311decaef3ef899e795e0c08be11434",
+      "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+      "feature_order_sha256": "4603b48728a6d9db105885e77d3fd1da4a358ecf14745563c3961db3294ac180",
+      "fold_preprocessor_sha256": "f6601f93808038afa6844b952aef13db4c8679119c27387f042385e585afa975",
+      "input_sha256": {
+        "train": {
+          "tuning_contract_manifest.json": "fe003844cbdbe4c138bc0784e2da8b4ac058c2af3ea3da19b7c28cfc300a17f8",
+          "S1_X_train_raw_pretransform.parquet": "f2e0ae04137df7382f560824c0edf4bcc37be4c58ba2a7ab8b3cab4321b5d098",
+          "y_train.parquet": "2c6ae9ea0ad2b6b4301272972879a4fb0c608019f8110d5d9caa93eac7fdf614",
+          "keys_train.parquet": "21e16871a552f269ac6b39c6d069d869ad6a5e95f015a0b5eec91b1859c7e4af",
+          "split_manifest.csv": "6d60ba57dc1f3731a9d2bf0d72c29c4d01bcb0d634ced9bf7dd26f99d14a6668"
+        },
+        "validation": {
+          "tuning_contract_manifest.json": "fe003844cbdbe4c138bc0784e2da8b4ac058c2af3ea3da19b7c28cfc300a17f8",
+          "S1_X_val_raw_pretransform.parquet": "9f9af3da81c03e0e5463e89368c11bbfb3b373c10f6632644e608e489ba11f7a",
+          "y_val.parquet": "06301c850d5b8092a62645d40e44d7e6019cd14cadae3006b436968508b0fdd1",
+          "keys_val.parquet": "bbe46a973d1f856d20f92c6f1e9425e044cf381e89686aa01bf27578b2e7fae3",
+          "split_manifest.csv": "6d60ba57dc1f3731a9d2bf0d72c29c4d01bcb0d634ced9bf7dd26f99d14a6668"
+        }
+      },
+      "selected_pipeline": "artifacts/random_forest_S1_common_baseline_v1/pipeline.joblib",
+      "selected_model_params": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "criterion": "squared_error",
+        "max_depth": 18,
+        "max_features": 0.7,
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 5,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 120,
+        "n_jobs": 1,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "best_search_params": null
+    },
+    "S2": {
+      "selected_run_id": "random_forest_S2_common_tuned_v1",
+      "selected_rmse": 14.501225581765972,
+      "alternative_run_id": "random_forest_S2_common_baseline_v1",
+      "alternative_rmse": 14.517135370213616,
+      "alternative_minus_selected_rmse": 0.01590978844764379,
+      "source_commit": "0f82cae07a1e6af66055d40faf96f97047338574",
+      "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+      "feature_order_sha256": "78933b50d2991120c36f33066d383f48e6ff28453f99ab2cdb9089fb85fe60fa",
+      "fold_preprocessor_sha256": "f6601f93808038afa6844b952aef13db4c8679119c27387f042385e585afa975",
+      "input_sha256": {
+        "train": {
+          "tuning_contract_manifest.json": "fe003844cbdbe4c138bc0784e2da8b4ac058c2af3ea3da19b7c28cfc300a17f8",
+          "S2_X_train_raw_pretransform.parquet": "691a7b2916849a52dd4bac6b3452ab3f64d0e6eb145c21f87cf77fadc681dfc8",
+          "y_train.parquet": "2c6ae9ea0ad2b6b4301272972879a4fb0c608019f8110d5d9caa93eac7fdf614",
+          "keys_train.parquet": "21e16871a552f269ac6b39c6d069d869ad6a5e95f015a0b5eec91b1859c7e4af",
+          "split_manifest.csv": "6d60ba57dc1f3731a9d2bf0d72c29c4d01bcb0d634ced9bf7dd26f99d14a6668",
+          "S2_full_context_train_pretransform.parquet": "0449ffbcabbe33354b3980360d7f652bd91106d9145010dcef816c346ca3e36f"
+        },
+        "validation": {
+          "tuning_contract_manifest.json": "fe003844cbdbe4c138bc0784e2da8b4ac058c2af3ea3da19b7c28cfc300a17f8",
+          "S2_X_val_raw_pretransform.parquet": "8cc12624e4362a925e7194cc963655034ba1f09b1fa1453f757133fc1a8a46c8",
+          "y_val.parquet": "06301c850d5b8092a62645d40e44d7e6019cd14cadae3006b436968508b0fdd1",
+          "keys_val.parquet": "bbe46a973d1f856d20f92c6f1e9425e044cf381e89686aa01bf27578b2e7fae3",
+          "split_manifest.csv": "6d60ba57dc1f3731a9d2bf0d72c29c4d01bcb0d634ced9bf7dd26f99d14a6668",
+          "S2_full_context_val_pretransform.parquet": "fc3e455ede6de0990bf4341ca4daff0018fe1c17eedc30338a92af7385c12e79"
+        }
+      },
+      "selected_pipeline": "artifacts/random_forest_S2_common_tuned_v1/pipeline.joblib",
+      "selected_model_params": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "criterion": "squared_error",
+        "max_depth": 18,
+        "max_features": 1.0,
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 5,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 80,
+        "n_jobs": 1,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "best_search_params": {
+        "model__n_estimators": 80,
+        "model__min_samples_split": 2,
+        "model__min_samples_leaf": 5,
+        "model__max_samples": null,
+        "model__max_features": 1.0,
+        "model__max_depth": 18
+      }
+    }
+  },
+  "test_data_used": false,
+  "selected_parameters_must_be_preserved_for_final_evaluation": true
+}

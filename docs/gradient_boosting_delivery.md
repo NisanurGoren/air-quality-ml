@@ -1,0 +1,92 @@
+# Gradient Boosting teslim rehberi
+
+Bu son ek, yeni model eğitimi yapmadan bağımsız analizleri tek çalıştırmada
+üretir. Aynı çalışma branch'inde birleştirilir; her rapor için yeni branch
+açılması gerekmez. Ortak ön işleme modülleri veya diğer modeller değiştirilmez.
+
+## Hazır teslimler
+
+- S1/S2 baseline ve 12 aday x 3 kat tuning; ayrı validation regresyon sonuçları.
+- Validation karşılaştırma, saçılım, hata dağılımı ve zaman serisi grafikleri.
+- Ağaç önemleri ve 2000 satır/5 tekrarlı permutation importance.
+- shared_upper_inclusive ile saatlik sınıf raporu; S1 accuracy %69.78,
+  S2 %81.49. Bunlar validation sonuçlarıdır.
+- Inference kodu ve her senaryonun 61823 tahmininde gerçek eşleşme kontrolü.
+- Ayrı GB_Streamlit_Models_v1.zip: dört model/metaveri ve SHA-256 manifestosu.
+
+## Son bağımsız analizler
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m unittest discover -s tests -p "test_gradient_boosting*.py" -v
+python -m air_quality.models.gradient_boosting.delivery_analysis
+```
+
+SHAP için isteğe bağlı requirements dosyası vardır. Eğitilmiş modellerin
+Python/numpy/pandas/sklearn/joblib sürümlerini değiştirmeyin. Güvenli kurulumda
+mevcut sürümler constraints dosyasında sabitlenerek pip kullanılır. SHAP import
+hatası veya çözülmeyen bağımlılık durumunda eğitim ortamını güncelleyerek
+zorlamayın; hatayı inceleyin. Testler gerçek modelleri yeniden eğitmez;
+küçük sentetik modellerle doğrulanır. İnference gerçek kayıtları yalnızca
+aynı Python major/minor ve kaydedilmiş kütüphane sürümleriyle açar.
+
+Varsayılan çıktı:
+`results/figures/gradient_boosting_delivery_validation_v1/`
+
+Tam mod (`all`) toplam 18 dosya üretir:
+- Altı CSV: S1/S2 için station, hour-of-day ve calendar year-month hata
+  tabloları (RMSE, MAE, MSE, R2, signed mean error, n).
+- `01_station_month_errors.png`.
+- Dört CSV: senaryo başına dönüştürülmüş ve ham özelliğe gruplandırılmış SHAP.
+- İki SHAP beeswarm PNG.
+- `shap_sample_keys.csv` (iki senaryoda aynı 300 validation satırı, seed=42).
+- `preprocessor_comparison.json` (iki senaryo x üç kat x train/validation).
+- `cv_boundary_comparison.csv` (eski gözlenen-saat ve tam-manifesto katları).
+- `delivery_sources.json` (hash'ler, sürümler, SHAP doğrulaması ve sınırlamalar).
+- `delivery_summary.md` (gerçek sonuçlardan otomatik üretilen teslim özeti).
+
+`--mode errors`, `--mode shap`, `--mode audit` ayrı çalıştırılabilir.
+Var olan çıktı klasörüne yazılmaz; yeniden çalıştırmak gerekirse benzersiz
+`--output-dir` verilir. Varsayılan 300 örnek `--sample-size` ile değişebilir;
+tüm validation tablosu segment hata metriklerinde kullanılır.
+
+## Denetim ve yorum sınırları
+
+Ön işleme denetimi ham v5 train'i model metaverisindeki hash'lerle kontrol
+eder. İki farklı sınıf aynı tam-manifesto TimeSeriesSplit(3), gap=0 katlarında
+ayrı ayrı fit edilir; önceden StationMedianImputer uygulanmaz. Regresyon
+modeli veya parametre araması fit edilmez. Bu işlem, verisi farklı bir
+notebook'un aynı sınıfını iki farklı sırayla denemekten farklıdır.
+Sıfır fark varsa sadece denetlenen veride/katlarda eşitlik gösterir;
+fark bulunması önceki deneylerin otomatik olarak geçersizliği değildir.
+CV farkları arşiv deneylerin geçmişini değiştirmez.
+
+SHAP mevcut joblib'i açar; yalnızca güvenilir, kendi ürettiğimiz dosyalar
+kullanılmalıdır. Gerçek validation girdilerinin hash'leri ve tüm tahminleri
+arşivle kontrol edildikten sonra örnek seçilir. TreeExplainer ham GBR çıktısını
+sıfıra kırpmadan önce açıklar; Tree-path-dependent yöntem kayıtlı ağaç eğitim
+yolu sayılarını kullanır, yeni arka plan verisiyle fit yapılmaz. expected value
+ile SHAP toplamının ham tahmini yeniden oluşturduğu kontrol edilir.
+
+Dönüştürülmüş uzayda SHAP, ham girdide fiziksel müdahale veya nedensellik
+iddiası değildir. One-hot katkılar önce satır içinde işaretli toplanır, sonra
+mutlak değer ortalaması alınır; bu nedenle gruplanmış önem, sütun önemlerinin
+basit toplamından farklı olabilir. Beeswarm ilk 20 dönüştürülmüş özelliği
+gösterir. Özellik isimleri ve sıraları kayıtlı modelden alınır.
+
+Tek satırlı hata grubunda R2 tanımsız bırakılır. Gözlem sayıları dönemler ve
+istasyonlar arasında farklı olabilir; en kötü grubun RMSE'si tek başına
+nedensel açıklama veya tüm veri için başarısızlık değildir.
+
+## Kalan ortak kararlar ve nihai teslim
+
+- Yeni eğitim başlatmadan önce train / train+validation refit tercihi.
+- Arşiv GB ön işleme ve CV farklarının nasıl raporlanacağı.
+- Kesin sınıf politikası ve tüm modellerin ortak 24 saatlik kapsam maskesi.
+- Sonrasında GB nihai test regresyon/seviye metrikleri ve satır bazlı CSV.
+- Bilal'in LR çıktılarıyla aynı test anahtarlarında karşılaştırma.
+- Berke'nin model paketini Streamlit ekranından çalıştırması.
+- Nihai test sonuçlarının final raporu ve sunuma eklenmesi.
+
+Bu bağımsız teslim paketi, ekip kararlarını verilmiş gibi göstermez; model
+veya test metriklerini değiştirmez. Ekran entegrasyonu Berke'nin kapsamındadır.

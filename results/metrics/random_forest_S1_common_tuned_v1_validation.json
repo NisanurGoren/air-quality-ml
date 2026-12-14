@@ -1,0 +1,18 @@
+{
+  "run_id": "random_forest_S1_common_tuned_v1",
+  "model": "RandomForestRegressor",
+  "scenario": "S1",
+  "mode": "tuning",
+  "split": "validation",
+  "n_samples": 61823,
+  "metrics": {
+    "rmse": 23.50296298457875,
+    "mae": 12.536752385314331,
+    "mse": 552.3892690544789,
+    "r2": 0.9174495311381465,
+    "training_seconds": 387.75435280799866,
+    "prediction_seconds": 2.622012799984077
+  },
+  "cv_rmse": 24.72139724577947,
+  "search_seconds": 2536.756507699989
+}

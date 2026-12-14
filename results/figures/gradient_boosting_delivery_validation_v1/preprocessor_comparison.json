@@ -1,0 +1,164 @@
+{
+  "comparisons": [
+    {
+      "scenario": "S1",
+      "fold": 1,
+      "part": "train",
+      "rows": 72456,
+      "features": 62,
+      "different_rows": 10,
+      "different_columns": [
+        "TEMP_DEWP_DIFF",
+        "RH"
+      ],
+      "max_absolute_difference": 13.237788356952258
+    },
+    {
+      "scenario": "S1",
+      "fold": 1,
+      "part": "validation",
+      "rows": 72155,
+      "features": 62,
+      "different_rows": 0,
+      "different_columns": [],
+      "max_absolute_difference": 0.0
+    },
+    {
+      "scenario": "S1",
+      "fold": 2,
+      "part": "train",
+      "rows": 144611,
+      "features": 62,
+      "different_rows": 10,
+      "different_columns": [
+        "TEMP_DEWP_DIFF",
+        "RH"
+      ],
+      "max_absolute_difference": 21.780312797782933
+    },
+    {
+      "scenario": "S1",
+      "fold": 2,
+      "part": "validation",
+      "rows": 71871,
+      "features": 62,
+      "different_rows": 173,
+      "different_columns": [
+        "TEMP_DEWP_DIFF",
+        "RH"
+      ],
+      "max_absolute_difference": 44.22121314480664
+    },
+    {
+      "scenario": "S1",
+      "fold": 3,
+      "part": "train",
+      "rows": 216482,
+      "features": 62,
+      "different_rows": 183,
+      "different_columns": [
+        "TEMP_DEWP_DIFF",
+        "RH"
+      ],
+      "max_absolute_difference": 46.84950997918105
+    },
+    {
+      "scenario": "S1",
+      "fold": 3,
+      "part": "validation",
+      "rows": 71887,
+      "features": 62,
+      "different_rows": 1,
+      "different_columns": [
+        "TEMP_DEWP_DIFF",
+        "RH"
+      ],
+      "max_absolute_difference": 7.819925919102452
+    },
+    {
+      "scenario": "S2",
+      "fold": 1,
+      "part": "train",
+      "rows": 72456,
+      "features": 100,
+      "different_rows": 10,
+      "different_columns": [
+        "TEMP_DEWP_DIFF",
+        "RH"
+      ],
+      "max_absolute_difference": 13.237788356952258
+    },
+    {
+      "scenario": "S2",
+      "fold": 1,
+      "part": "validation",
+      "rows": 72155,
+      "features": 100,
+      "different_rows": 0,
+      "different_columns": [],
+      "max_absolute_difference": 0.0
+    },
+    {
+      "scenario": "S2",
+      "fold": 2,
+      "part": "train",
+      "rows": 144611,
+      "features": 100,
+      "different_rows": 10,
+      "different_columns": [
+        "TEMP_DEWP_DIFF",
+        "RH"
+      ],
+      "max_absolute_difference": 21.780312797782933
+    },
+    {
+      "scenario": "S2",
+      "fold": 2,
+      "part": "validation",
+      "rows": 71871,
+      "features": 100,
+      "different_rows": 173,
+      "different_columns": [
+        "TEMP_DEWP_DIFF",
+        "RH"
+      ],
+      "max_absolute_difference": 44.22121314480664
+    },
+    {
+      "scenario": "S2",
+      "fold": 3,
+      "part": "train",
+      "rows": 216482,
+      "features": 100,
+      "different_rows": 183,
+      "different_columns": [
+        "TEMP_DEWP_DIFF",
+        "RH"
+      ],
+      "max_absolute_difference": 46.84950997918105
+    },
+    {
+      "scenario": "S2",
+      "fold": 3,
+      "part": "validation",
+      "rows": 71887,
+      "features": 100,
+      "different_rows": 1,
+      "different_columns": [
+        "TEMP_DEWP_DIFF",
+        "RH"
+      ],
+      "max_absolute_difference": 7.819925919102452
+    }
+  ],
+  "class_source_sha256": {
+    "CommonFoldPreprocessor": "e8553dc2117d66524e320df0d578aafd29e3145ee1142ea6dd2d71635970ba47",
+    "FoldPreprocessor": "f6601f93808038afa6844b952aef13db4c8679119c27387f042385e585afa975"
+  },
+  "comparison_axis": "full_training_manifest_TimeSeriesSplit_3_gap_0",
+  "absolute_tolerance": 1e-12,
+  "relative_tolerance": 0.0,
+  "preapplied_imputer": false,
+  "regressor_training_performed": false,
+  "note": "Preprocessors are fit separately within each fold. Differences do not automatically invalidate archived experiments."
+}
