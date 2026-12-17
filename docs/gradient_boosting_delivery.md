@@ -90,3 +90,17 @@ nedensel açıklama veya tüm veri için başarısızlık değildir.
 
 Bu bağımsız teslim paketi, ekip kararlarını verilmiş gibi göstermez; model
 veya test metriklerini değiştirmez. Ekran entegrasyonu Berke'nin kapsamındadır.
+
+
+
+## 24 saatlik validation raporu
+
+Kayıtlı tahminlerden 24 saatlik validation değerlendirmesi için
+[rolling validation rehberini](gradient_boosting_rolling_validation.md) kullanın.
+Minimum 18 saat, seçilmiş sınıf kuralı ve dahil edilen modellerin ortak saat
+maskesi açıkça kaydedilir. Varsayılan kapsam sadece GB S1/S2'dir; tüm ekip
+kapsamı veya nihai test onayı iddia edilmez. Diğer modellerin aynı anahtarlı
+validation CSV'leri opsiyonel kapsam girdisi olarak verilebilir.
+
+Bu araç nihai test veya train+validation refit yapmaz. Yerel validation
+sonuçlarının üretilmesi, ortak test protokolünün kesinleşmesini beklemez.
