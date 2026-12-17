@@ -104,3 +104,15 @@ validation CSV'leri opsiyonel kapsam girdisi olarak verilebilir.
 
 Bu araç nihai test veya train+validation refit yapmaz. Yerel validation
 sonuçlarının üretilmesi, ortak test protokolünün kesinleşmesini beklemez.
+
+
+### Gerçek 24 saatlik validation teslimi tamamlandı
+
+GB S1/S2 için aynı 61241 geçerli pencere değerlendirildi
+(`shared_upper_inclusive`, minimum 18 ortak saat, kapsam yalnız GB).
+S1 RMSE=14.931505 ve accuracy=%80.17; S2 RMSE=4.701806 ve accuracy=%93.08.
+Dört sonuç dosyası ve ayrıntılı yorum
+[24 saatlik validation rehberinde](gradient_boosting_rolling_validation.md#dogrulanmis-gercek-validation-sonuclari)
+yer alır. Saatlik ve 24 saatlik sonuçlar ayrı tutulur.
+Bütün modellerin ortak kapsamı, nihai test ve ekip protokol onayı bu
+teslimle tamamlanmış sayılmaz.

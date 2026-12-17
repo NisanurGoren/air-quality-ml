@@ -96,3 +96,43 @@ farklı eğitim protokollerini eşitlemez. Saatlik validation %80 hedefi ile
 24 saatlik oranlar birbirinin yerine kullanılmamalıdır. Nihai test, train/refit
 kararı, tüm modellerin ortak test kapsamı ve LR karşılaştırması hâlâ ayrı
 nihai işlerdir.
+
+
+## Doğrulanmış gerçek validation sonuçları
+
+Mevcut `shared_pr11_3a1fac5_gb_v1` pipeline'larının arşiv tahminlerinden,
+`shared_upper_inclusive` ve minimum 18 ortak saat ayarıyla üretilmiştir.
+Kaynak hash'leri önceki saatlik/SHAP validation teslimiyle eşleşmiştir.
+Sadece GB S1/S2 dahildir; `team_common_coverage_verified=false`.
+
+| Metrik | S1 tuned | S2 tuned |
+|---|---:|---:|
+| 24 saatlik RMSE | 14.931505 | 4.701806 |
+| 24 saatlik MAE | 9.567104 | 2.642823 |
+| 24 saatlik R2 | 0.954280 | 0.995467 |
+| 24 saatlik accuracy | 0.801685 | 0.930831 |
+| Macro F1 | 0.724517 | 0.890898 |
+| Weighted F1 | 0.797142 | 0.928613 |
+| Geçerli pencere | 61241 | 61241 |
+
+Toplam 61823 pencere sonunun 582'si yeterli ortak saat bulunmadığı için
+kapsam dışında kalmıştır. Kapsama oranı %99.0586'dır. Bunlar birbirleriyle
+örtüşen saatlik pencere sonlarıdır; 61241 bağımsız gün değildir.
+İstasyon kapsam tablosu 12 istasyonu kapsar ve toplamları doğrulanmıştır.
+
+S1'de 49096, S2'de 57005 pencere doğru seviyeye atanmıştır. S2 hem RMSE
+hem accuracy ve macro F1 bakımından bu validation kapsamı üzerinde daha
+iyi sonuç vermiştir. En düşük seviyenin recall değeri S1'de yaklaşık
+%26.15, S2'de %52.42 olduğundan düşük konsantrasyonların ayrımı sınırlıdır.
+
+Saatlik accuracy S1'de %69.78, S2'de %81.49 iken 24 saatlik sonuçlar
+%80.17 ve %93.08'dir. Ortalama almak dalgalanmaları ve sınıf dağılımını
+değiştirir; bu iki ölçek ayrı raporlanır. S1'in 24 saatlik oranı,
+saatlik %80 hedefini sağlamış olarak sunulamaz. Nihai test veya LR'ye
+göre %10 RMSE iyileşmesi hakkında bu sonuçlardan çıkarım yapılmaz.
+
+Kaydedilen dört çıktı
+[`results/figures/gradient_boosting_rolling_validation_shared_upper_inclusive_v1/`](../results/figures/gradient_boosting_rolling_validation_shared_upper_inclusive_v1/)
+dizinindedir. Karışıklık matrislerinden accuracy, macro/weighted F1 ve
+bir seviye içindeki doğruluk yeniden hesaplanarak CSV/JSON ile
+eşleştirilmiştir. Model eğitimi ve test erişimi yapılmamıştır.
