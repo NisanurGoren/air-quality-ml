@@ -1,0 +1,132 @@
+{
+  "method": "RandomForestRegressor.feature_importances_ (MDI)",
+  "split": "validation used only for integrity checks; importance is training-derived",
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "scikit_learn": "1.9.1",
+    "joblib": "1.6.0",
+    "shap": "0.54.1"
+  },
+  "models": {
+    "S1": {
+      "run_id": "random_forest_S1_common_baseline_v1",
+      "model_sha256": "9f73ff1d8f42976e9d4a69bbcbb5dce08f42d0731ba47bf7441b6f4a21f04b54",
+      "metadata_sha256": "1232c9f74b876ec39eb6c7ae11f23191147245c15862a0d0d23182b558686d9c",
+      "validation_prediction_sha256": "7511a84357d918013c8292090f086e145ac8fa0e685b6f3641b2d8f0f886a9ee",
+      "fold_preprocessor_sha256": "f6601f93808038afa6844b952aef13db4c8679119c27387f042385e585afa975",
+      "feature_order_sha256": "4603b48728a6d9db105885e77d3fd1da4a358ecf14745563c3961db3294ac180",
+      "validation_input_sha256": {
+        "tuning_contract_manifest.json": "fe003844cbdbe4c138bc0784e2da8b4ac058c2af3ea3da19b7c28cfc300a17f8",
+        "S1_X_val_raw_pretransform.parquet": "9f9af3da81c03e0e5463e89368c11bbfb3b373c10f6632644e608e489ba11f7a",
+        "y_val.parquet": "06301c850d5b8092a62645d40e44d7e6019cd14cadae3006b436968508b0fdd1",
+        "keys_val.parquet": "bbe46a973d1f856d20f92c6f1e9425e044cf381e89686aa01bf27578b2e7fae3",
+        "split_manifest.csv": "6d60ba57dc1f3731a9d2bf0d72c29c4d01bcb0d634ced9bf7dd26f99d14a6668"
+      },
+      "model_params": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "criterion": "squared_error",
+        "max_depth": 18,
+        "max_features": 0.7,
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 5,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 120,
+        "n_jobs": 1,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "validation_rows": 61823,
+      "validation_metrics": {
+        "rmse": 23.148891825682306,
+        "mae": 12.48711892403608,
+        "mse": 535.871192757141,
+        "r2": 0.9199180348174
+      },
+      "transformed_feature_count": 62
+    },
+    "S2": {
+      "run_id": "random_forest_S2_common_tuned_v1",
+      "model_sha256": "53825bebcf7eaad7d06745fb8acc4cc85c9bb9dd378e917695e96d7f67454058",
+      "metadata_sha256": "a6e64461aca732f8ef07f695c794e89665bd471dd9399eb8ad0ab132c91b5565",
+      "validation_prediction_sha256": "cd0d921d1c69f3bfe2f1168f28f283068b4a4bd83f38d9a3e18aecf352514388",
+      "fold_preprocessor_sha256": "f6601f93808038afa6844b952aef13db4c8679119c27387f042385e585afa975",
+      "feature_order_sha256": "78933b50d2991120c36f33066d383f48e6ff28453f99ab2cdb9089fb85fe60fa",
+      "validation_input_sha256": {
+        "tuning_contract_manifest.json": "fe003844cbdbe4c138bc0784e2da8b4ac058c2af3ea3da19b7c28cfc300a17f8",
+        "S2_X_val_raw_pretransform.parquet": "8cc12624e4362a925e7194cc963655034ba1f09b1fa1453f757133fc1a8a46c8",
+        "y_val.parquet": "06301c850d5b8092a62645d40e44d7e6019cd14cadae3006b436968508b0fdd1",
+        "keys_val.parquet": "bbe46a973d1f856d20f92c6f1e9425e044cf381e89686aa01bf27578b2e7fae3",
+        "split_manifest.csv": "6d60ba57dc1f3731a9d2bf0d72c29c4d01bcb0d634ced9bf7dd26f99d14a6668",
+        "S2_full_context_val_pretransform.parquet": "fc3e455ede6de0990bf4341ca4daff0018fe1c17eedc30338a92af7385c12e79"
+      },
+      "model_params": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "criterion": "squared_error",
+        "max_depth": 18,
+        "max_features": 1.0,
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 5,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 80,
+        "n_jobs": 1,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "validation_rows": 61823,
+      "validation_metrics": {
+        "rmse": 14.501225581765972,
+        "mae": 5.818013307359839,
+        "mse": 210.28554337326383,
+        "r2": 0.96857438916211
+      },
+      "transformed_feature_count": 100
+    }
+  },
+  "feature_grouping": "Fitted FoldPreprocessor num_cols_, cat_cols_, OneHotEncoder categories_ and transformed names.",
+  "analysis_seconds": 1.1320485000032932,
+  "test_data_used": false,
+  "model_refitted": false,
+  "limitations": [
+    "Training-derived impurity reduction; not validation performance or causal effect.",
+    "Impurity importance may favor continuous/high-cardinality features.",
+    "Correlated features can share or mask importance."
+  ],
+  "outputs": {
+    "01_grouped_mdi_importance.png": {
+      "sha256": "f82bf0fbc62cf8c320336185857e727088126cba691eb1ea4d141ca31a70fb6b",
+      "size_bytes": 234175
+    },
+    "S1_grouped_importance.csv": {
+      "sha256": "77987035a5504154ab18ac095f4f7ec90413b65997c090952b7a1c9b87fb49b6",
+      "size_bytes": 1052
+    },
+    "S1_transformed_importance.csv": {
+      "sha256": "fbc0395610d00caf75b64e113024f5ca570137bad6e8a562022efabc2f59fd61",
+      "size_bytes": 2454
+    },
+    "S2_grouped_importance.csv": {
+      "sha256": "89e388312403823a6aa1b8373f349489a51ff1838943c6311c609cfc4b603755",
+      "size_bytes": 2473
+    },
+    "S2_transformed_importance.csv": {
+      "sha256": "f252505c4341191c1ebc3984e75cfaa197ecea63a30fd4900b9c319cd85e3746",
+      "size_bytes": 4387
+    }
+  }
+}

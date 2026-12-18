@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "approved": true,
+  "train_validation_refit_decision": "keep_outer_train",
+  "prediction_policy": "clip_zero",
+  "class_policy": "shared_upper_inclusive",
+  "rolling": {
+    "window": "(t-24h,t]",
+    "group_key": "station",
+    "same_split": true,
+    "min_paired_hours": 18
+  },
+  "success_criterion": {
+    "comparison_model": "linear_regression",
+    "min_relative_rmse_reduction": 0.1,
+    "min_level_accuracy": 0.8,
+    "accuracy_scale": "hourly"
+  },
+  "test_parquet_sha256": {
+    "S1_X_test_raw_pretransform.parquet": "c8099a0191a676b7e816f840f0f0aa3f07ede24dd30ac7753eb6e9c9a6735af3",
+    "S2_X_test_raw_pretransform.parquet": "a774f8ce17aa69f6d416d6154b58a5643571b5cdb5e05926e81122663f0de668",
+    "S2_full_context_test_pretransform.parquet": "0f90bb9fe9f2f267f9b1ab3d5854712ae92abc3d15d80854e8fe67387fc8f035",
+    "keys_test.parquet": "e12ab69496c3adb94c33d8005c9cc25ff186cc94a85b636e81b57bbfa51ca2d1",
+    "y_test.parquet": "7c3f121ebdf8303c0524b4d9404cd2dad2d53240d7a47fdb95125948094e459c"
+  },
+  "source_protocol_url": "https://github.com/NisanurGoren/air-quality-ml/blob/a7a6ba800b9ee0eed9f56cfccb4bcd61b75e17ce/docs/final_test_protocol.md",
+  "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+  "scenarios": {
+    "S1": {
+      "run_id": "random_forest_S1_common_baseline_v1",
+      "pipeline_sha256": "9f73ff1d8f42976e9d4a69bbcbb5dce08f42d0731ba47bf7441b6f4a21f04b54",
+      "metadata_sha256": "1232c9f74b876ec39eb6c7ae11f23191147245c15862a0d0d23182b558686d9c",
+      "feature_sha256": "4603b48728a6d9db105885e77d3fd1da4a358ecf14745563c3961db3294ac180",
+      "validation_csv_sha256": "7511a84357d918013c8292090f086e145ac8fa0e685b6f3641b2d8f0f886a9ee",
+      "validation_rmse": 23.148891825682306
+    },
+    "S2": {
+      "run_id": "random_forest_S2_common_tuned_v1",
+      "pipeline_sha256": "53825bebcf7eaad7d06745fb8acc4cc85c9bb9dd378e917695e96d7f67454058",
+      "metadata_sha256": "a6e64461aca732f8ef07f695c794e89665bd471dd9399eb8ad0ab132c91b5565",
+      "feature_sha256": "78933b50d2991120c36f33066d383f48e6ff28453f99ab2cdb9089fb85fe60fa",
+      "validation_csv_sha256": "cd0d921d1c69f3bfe2f1168f28f283068b4a4bd83f38d9a3e18aecf352514388",
+      "validation_rmse": 14.501225581765972
+    }
+  },
+  "protocol_commit": "a7a6ba800b9ee0eed9f56cfccb4bcd61b75e17ce"
+}
