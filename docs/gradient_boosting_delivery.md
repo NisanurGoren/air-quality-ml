@@ -130,3 +130,16 @@ S1/S2 test CSV'leri geldiğinde aynı GB aracındaki `--mode compare` ortak mask
 LR karşılaştırması ve hedeflerin ölçümünü tamamlar. Eski bekleyen train/refit
 maddesi onaylanan protokol için çözülmüştür; gerçek test sonucu bu belge
 editiyle üretilmiş sayılmaz.
+
+
+### GB gerçek nihai test teslimi
+
+[Final sonuç raporu](gradient_boosting_final_results.md) tamamlandı:
+61837 test satırında S1 saatlik RMSE=22.065882, accuracy=%72.55;
+S2 RMSE=12.311413, accuracy=%84.45. 60871 geçerli 24 saatlik pencerede
+accuracy S1=%81.81, S2=%95.02. Yeniden eğitim/refit yapılmadı.
+Grafik, metrikler, grup hataları ve yorumlar teslim edildi; büyük tahmin
+CSV'leri ayrı `GB_Final_Test_Results.zip` paketinde korunur.
+GB modeline ait nihai ölçüm tamamlanmıştır. Ortak LR/RF/XGBoost maskesi,
+LR referansına göre hedef hesabı ve Berke'nin ekran bağlantısı doğrulaması
+kalan ekip işleridir.

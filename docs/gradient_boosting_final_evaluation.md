@@ -96,3 +96,15 @@ sonrası GB final raporu ve çıktılar kontrol edilip teslim edilir. Tek başı
 GB raporu tüm modellerin ortak maskesini veya LR karşılaştırmasını tamamlamaz.
 Ekip CSV'leriyle son karşılaştırma, Berke'nin gerçek ekran bağlantı kontrolü
 ve final rapor/sunum derlemesi kalan ekip teslimleridir.
+
+
+## Gerçek nihai test tamamlandı
+
+S1 ve S2'nin 61837'şer test gözleminde gerçek değerlendirmesi tamamlanmış
+ve çıktıların metrikleri yeniden hesaplanarak doğrulanmıştır.
+[Sabit GB nihai test sonuçları](gradient_boosting_final_results.md) raporunda
+saatlik/24 saatlik sonuçlar ve yorumlar yer alır. Büyük tahmin/pencere CSV'leri
+ayrı ZIP tesliminde, özet sonuçlar PR'da tutulur. Bu durum önceki gerçek
+çalıştırmanın yerelde yapılacağı açıklamasını tamamlar.
+Yeni model eğitimi veya refit yapılmamıştır. Ortak dört-model karşılaştırması
+ilgili test CSV'leri gelene kadar açık kalır.
