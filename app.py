@@ -1,6 +1,9 @@
 """Hava Kalitesi (PM2.5) Tahmin ve Model Karşılaştırma Arayüzü (Streamlit)."""
 
 from pathlib import Path
+import sys
+if str(Path(__file__).resolve().parent / "src") not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 import numpy as np
 import pandas as pd
 import joblib
