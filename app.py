@@ -1,9 +1,11 @@
 """PM2.5 Hava Kalitesi Tahmin ve Çoklu Model Karşılaştırma Sistemi."""
+import importlib
 from pathlib import Path
 import sys
 
-if str(Path(__file__).resolve().parent / "src") not in sys.path:
-    sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+ROOT_DIR = Path(__file__).resolve().parent
+if str(ROOT_DIR / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR / "src"))
 
 import joblib
 import numpy as np
@@ -42,7 +44,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     border-radius: 14px !important;
     box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
 }
-
 .app-header {
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
     background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px;
@@ -56,7 +57,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     background: #F1F5F9; color: #334155; border: 1px solid #E2E8F0;
 }
 .m-pill-ok { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
-
 .stTabs [data-baseweb="tab-list"] {
     gap: 6px; background: transparent; border-bottom: 1px solid #E2E8F0; padding-bottom: 0; margin-bottom: 18px;
 }
@@ -69,7 +69,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     border-bottom: 2.5px solid #2563EB !important;
 }
 .stTabs [data-baseweb="tab-highlight"] { display: none !important; }
-
 .ui-card {
     background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px;
     padding: 18px 20px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
@@ -96,7 +95,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 .comp-track { flex: 1; height: 9px; background: #F1F5F9; border-radius: 999px; overflow: hidden; }
 .comp-fill { height: 100%; border-radius: 999px; }
 .comp-val { width: 90px; text-align: right; font-size: 0.84rem; font-weight: 700; color: #0F172A; }
-
 div.stButton > button[kind="secondary"] {
     background: #FFFFFF; color: #1E293B; border: 1px solid #CBD5E1; border-radius: 9px;
     font-weight: 600; font-size: 0.82rem; padding: 0.45rem 0.6rem;
@@ -132,6 +130,17 @@ WIND_DIRS = [
 ]
 WIND_DIR_DEG = {d: i * 22.5 for i, d in enumerate(WIND_DIRS)}
 
+# Ortak protokol: 0-5 sınıf etiketleri, shared_upper_inclusive
+THRESHOLD_POLICY = "shared_upper_inclusive"
+PM25_CLASSES = [
+    (0, 35.0, "İyi", "#10B981", "#ECFDF5", "Hava kalitesi tatmin edici; açık hava aktiviteleri için uygundur."),
+    (1, 75.0, "Orta", "#D97706", "#FFFBEB", "Kabul edilebilir düzeyde; aşırı hassas bireyler dikkatli olmalıdır."),
+    (2, 115.0, "Hassas Gruplar İçin Sağlıksız", "#EA580C", "#FFF7ED", "Çocuklar, yaşlılar ve solunum rahatsızlığı olanlar dış mekan süresini azaltmalıdır."),
+    (3, 150.0, "Sağlıksız", "#DC2626", "#FEF2F2", "Herkes sağlık etkileri hissedebilir; uzun süreli dış mekan eforundan kaçınılmalıdır."),
+    (4, 250.0, "Çok Sağlıksız", "#9333EA", "#FAF5FF", "Sağlık uyarısı: Açık hava aktiviteleri sınırlandırılmalı, koruyucu önlem alınmalıdır."),
+    (5, float("inf"), "Tehlikeli", "#BE123C", "#FFF1F2", "Acil durum seviyesi: Dış mekânda bulunmaktan kaçınılmalıdır."),
+]
+
 PRESETS = {
     "Temiz Hava": {
         "station": "Huairou", "wd": "NW", "month": 5, "hour": 14, "dayofweek": 6,
@@ -162,27 +171,163 @@ def apply_preset(name: str):
 
 
 def pm25_to_category(val: float):
-    if val <= 35.0:
-        return 1, "İyi", "#10B981", "#ECFDF5", "Hava kalitesi tatmin edici; açık hava aktiviteleri için uygundur."
-    if val <= 75.0:
-        return 2, "Orta", "#D97706", "#FFFBEB", "Kabul edilebilir düzeyde; aşırı hassas bireyler dikkatli olmalıdır."
-    if val <= 115.0:
-        return 3, "Hassas Gruplar İçin Sağlıksız", "#EA580C", "#FFF7ED", "Çocuklar, yaşlılar ve solunum rahatsızlığı olanlar dış mekan süresini azaltmalıdır."
-    if val <= 150.0:
-        return 4, "Sağlıksız", "#DC2626", "#FEF2F2", "Herkes sağlık etkileri hissedebilir; uzun süreli dış mekan eforundan kaçınılmalıdır."
-    if val <= 250.0:
-        return 5, "Çok Sağlıksız", "#9333EA", "#FAF5FF", "Sağlık uyarısı: Açık hava aktiviteleri sınırlandırılmalı, koruyucu önlem alınmalıdır."
-    return 6, "Tehlikeli", "#BE123C", "#FFF1F2", "Acil durum seviyesi: Dış mekânda bulunmaktan kaçınılmalıdır."
+    for level, upper, label, color, bg, advice in PM25_CLASSES:
+        if val <= upper:
+            return level, label, color, bg, advice
+    return PM25_CLASSES[-1][0], PM25_CLASSES[-1][2], PM25_CLASSES[-1][3], PM25_CLASSES[-1][4], PM25_CLASSES[-1][5]
+
+
+class GradientBoostingPredictor:
+    """common_tuned_v1 Gradient Boosting modeli için açık sarmalayıcı."""
+
+    def __init__(self, model_path: Path):
+        self.model_path = Path(model_path)
+        self.model = joblib.load(self.model_path)
+
+    def predict(self, df_in: pd.DataFrame) -> np.ndarray:
+        X_in = df_in[list(self.model.feature_names_in_)] if hasattr(self.model, "feature_names_in_") else df_in
+        return np.clip(self.model.predict(X_in), 0.0, None)
+
+
+def _load_external_inference_module():
+    for mod_name in ("inference", "src.inference"):
+        try:
+            return importlib.import_module(mod_name)
+        except ImportError:
+            continue
+    return None
+
+
+@st.cache_resource
+def discover_models(root_dir: str = "."):
+    root = Path(root_dir)
+    found = {"S1": {}, "S2": {}}
+
+    def pick_best(matches, preferred_tags):
+        if not matches:
+            return None
+        matches = sorted(matches, key=lambda p: str(p))
+        for tag in preferred_tags:
+            for m in matches:
+                if tag in str(m):
+                    return m
+        return matches[0]
+
+    # XGBoost
+    xgb_s1 = pick_best(list(root.rglob("*xgboost*S1*/*.joblib")), ["common_tuned_v1", "model.joblib"])
+    xgb_s2 = pick_best(list(root.rglob("*xgboost*S2*/*.joblib")), ["common_tuned_v1", "model.joblib"])
+    if xgb_s1:
+        found["S1"]["XGBoost"] = xgb_s1
+    if xgb_s2:
+        found["S2"]["XGBoost"] = xgb_s2
+
+    # Random Forest: S1 -> common_baseline_v1, S2 -> common_tuned_v1
+    rf_s1 = pick_best(list(root.rglob("*random_forest*S1*/*.joblib")), ["common_baseline_v1", "pipeline.joblib"])
+    rf_s2 = pick_best(list(root.rglob("*random_forest*S2*/*.joblib")), ["common_tuned_v1", "pipeline.joblib"])
+    if rf_s1:
+        found["S1"]["Random Forest"] = rf_s1
+    if rf_s2:
+        found["S2"]["Random Forest"] = rf_s2
+
+    # Linear Regression
+    lr_s1 = pick_best(list(root.rglob("*lr_s1*.joblib")) + list(root.rglob("*linear*S1*/*.joblib")), ["common_baseline_v1", "lr_s1_model.joblib"])
+    lr_s2 = pick_best(list(root.rglob("*lr_s2*.joblib")) + list(root.rglob("*linear*S2*/*.joblib")), ["common_tuned_v1", "lr_s2_model.joblib"])
+    if lr_s1:
+        found["S1"]["Linear Regression"] = lr_s1
+    if lr_s2:
+        found["S2"]["Linear Regression"] = lr_s2
+
+    # Gradient Boosting: common_tuned_v1 öncelikli
+    gb_s1 = pick_best(list(root.rglob("*gradient_boosting*S1*/*.joblib")), ["common_tuned_v1", "model.joblib"])
+    gb_s2 = pick_best(list(root.rglob("*gradient_boosting*S2*/*.joblib")), ["common_tuned_v1", "model.joblib"])
+    if gb_s1:
+        found["S1"]["Gradient Boosting"] = gb_s1
+    if gb_s2:
+        found["S2"]["Gradient Boosting"] = gb_s2
+
+    return found
+
+
+@st.cache_resource
+def load_model(path_str: str, model_name: str = ""):
+    path = Path(path_str)
+    if model_name == "Gradient Boosting":
+        return GradientBoostingPredictor(path)
+    return joblib.load(path)
+
+
+def build_s1_row():
+    station = st.session_state["in_station"]
+    wd = st.session_state["in_wd"]
+    month = int(st.session_state["in_month"])
+    hour = int(st.session_state["in_hour"])
+    dayofweek = int(st.session_state["in_dayofweek"])
+    pm10 = float(st.session_state["in_pm10"])
+    so2 = float(st.session_state["in_so2"])
+    no2 = float(st.session_state["in_no2"])
+    co = float(st.session_state["in_co"])
+    o3 = float(st.session_state["in_o3"])
+    temp = float(st.session_state["in_temp"])
+    pres = float(st.session_state["in_pres"])
+    dewp = float(st.session_state["in_dewp"])
+    rain = float(st.session_state["in_rain"])
+    wspm = float(st.session_state["in_wspm"])
+
+    is_weekend = 1 if dayofweek >= 5 else 0
+    rh = float(np.clip(100.0 * np.exp((17.625 * dewp) / (243.04 + dewp)) / np.exp((17.625 * temp) / (243.04 + temp)), 0.0, 100.0))
+    rad = np.deg2rad(WIND_DIR_DEG.get(wd, 0.0))
+    row = {
+        "station": station, "wd": wd,
+        "PM10": pm10, "SO2": so2, "NO2": no2, "CO": co, "O3": o3,
+        "TEMP": temp, "PRES": pres, "DEWP": dewp, "RAIN": rain, "WSPM": wspm,
+        "PM10_missing": 0, "SO2_missing": 0, "NO2_missing": 0, "CO_missing": 0, "O3_missing": 0,
+        "TEMP_missing": 0, "PRES_missing": 0, "DEWP_missing": 0, "RAIN_missing": 0, "WSPM_missing": 0,
+        "month": month, "hour": hour, "dayofweek": dayofweek, "is_weekend": is_weekend,
+        "hour_sin": np.sin(2 * np.pi * hour / 24.0), "hour_cos": np.cos(2 * np.pi * hour / 24.0),
+        "month_sin": np.sin(2 * np.pi * month / 12.0), "month_cos": np.cos(2 * np.pi * month / 12.0),
+        "TEMP_DEWP_DIFF": temp - dewp, "RH": rh, "wd_missing": 0,
+        "wind_u": -wspm * np.sin(rad), "wind_v": -wspm * np.cos(rad),
+    }
+    return pd.DataFrame([row])
+
+
+def predict_with_model(model, df_in: pd.DataFrame, scenario: str = "S1", model_name: str = "") -> np.ndarray:
+    ext = _load_external_inference_module()
+    if ext is not None and hasattr(ext, "predict"):
+        try:
+            res = ext.predict(model=model, df=df_in, scenario=scenario, model_name=model_name)
+            return np.clip(np.asarray(res, dtype=float), 0.0, None)
+        except TypeError:
+            pass
+    if isinstance(model, GradientBoostingPredictor):
+        return model.predict(df_in)
+    X_in = df_in[list(model.feature_names_in_)] if hasattr(model, "feature_names_in_") else df_in
+    return np.clip(model.predict(X_in), 0.0, None)
+
+
+def compute_s1_predictions(models_s1: dict):
+    df_in = build_s1_row()
+    preds = {}
+    for m_name, m_path in models_s1.items():
+        try:
+            mdl = load_model(str(m_path), m_name)
+            preds[m_name] = float(predict_with_model(mdl, df_in, scenario="S1", model_name=m_name)[0])
+        except Exception as exc:
+            st.warning(f"{m_name} çalıştırılamadı: {exc}")
+    st.session_state["last_preds"] = preds
+    st.session_state["last_meta"] = {
+        "station": st.session_state["in_station"],
+        "wspm": float(st.session_state["in_wspm"]),
+        "wd": st.session_state["in_wd"],
+    }
 
 
 def render_station_map_svg(active_station: str, color_hex: str):
-    """12 Pekin istasyonunu coğrafi konumlarıyla gösteren minimal SVG harita."""
     lats = [c[0] for c in STATION_COORDS.values()]
     lons = [c[1] for c in STATION_COORDS.values()]
     min_lat, max_lat = min(lats) - 0.04, max(lats) + 0.04
     min_lon, max_lon = min(lons) - 0.06, max(lons) + 0.06
     w, h = 360, 145
-
     dots = []
     for name, (lat, lon) in STATION_COORDS.items():
         x = 24 + (lon - min_lon) / (max_lon - min_lon) * (w - 48)
@@ -195,7 +340,6 @@ def render_station_map_svg(active_station: str, color_hex: str):
             dots.append(f'<text x="{lbl_x:.1f}" y="{y+3.5:.1f}" text-anchor="{anchor}" font-size="11" font-weight="700" fill="#0F172A">{name}</text>')
         else:
             dots.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.2" fill="#94A3B8" opacity="0.75"/>')
-
     return (
         f'<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:8px 10px;margin-top:8px;">'
         f'<div style="display:flex;justify-content:space-between;font-size:0.72rem;color:#64748B;font-weight:600;margin-bottom:4px;">'
@@ -207,7 +351,6 @@ def render_station_map_svg(active_station: str, color_hex: str):
 
 
 def render_3d_atmosphere(pm25_val: float, color_hex: str, station: str, wspm: float, wd: str):
-    """Three.js ile interaktif 3D Atmosfer & PM2.5 Parçacık Simülasyonu."""
     particle_count = int(min(max(pm25_val * 5, 120), 1400))
     speed = round(0.002 + min(wspm, 10.0) * 0.0012, 4)
     html_3d = f"""
@@ -237,7 +380,6 @@ def render_3d_atmosphere(pm25_val: float, color_hex: str, station: str, wspm: fl
         renderer.setSize(container.clientWidth, container.clientHeight);
         renderer.setPixelRatio(window.devicePixelRatio);
         container.appendChild(renderer.domElement);
-
         const accent = new THREE.Color("{color_hex}");
         const coreSphere = new THREE.Mesh(
           new THREE.IcosahedronGeometry(1.12, 2),
@@ -254,7 +396,6 @@ def render_3d_atmosphere(pm25_val: float, color_hex: str, station: str, wspm: fl
         );
         ring.rotation.x = Math.PI / 2.4;
         scene.add(ring);
-
         const count = {particle_count};
         const pGeo = new THREE.BufferGeometry();
         const positions = new Float32Array(count * 3);
@@ -272,7 +413,6 @@ def render_3d_atmosphere(pm25_val: float, color_hex: str, station: str, wspm: fl
           new THREE.PointsMaterial({{ color: accent, size: 0.044, transparent: true, opacity: 0.85 }})
         );
         scene.add(particles);
-
         let isDragging = false, prevX = 0, prevY = 0;
         container.addEventListener('mousedown', e => {{ isDragging = true; prevX = e.clientX; prevY = e.clientY; }});
         window.addEventListener('mouseup', () => {{ isDragging = false; }});
@@ -318,94 +458,13 @@ def render_svg_gauge(val: float, color_hex: str, bg_hex: str, label: str):
     )
 
 
-@st.cache_resource
-def discover_models(root_dir: str = "."):
-    root = Path(root_dir)
-    found = {"S1": {}, "S2": {}}
-    patterns = {
-        "XGBoost": ("*xgboost*S1*/model.joblib", "*xgboost*S2*/model.joblib"),
-        "Random Forest": ("*random_forest*S1*/pipeline.joblib", "*random_forest*S2*/pipeline.joblib"),
-        "Linear Regression": ("*lr_s1_model.joblib", "*lr_s2_model.joblib"),
-        "Gradient Boosting": ("*gradient_boosting*S1*/*.joblib", "*gradient_boosting*S2*/*.joblib"),
-    }
-    for name, (p1, p2) in patterns.items():
-        m1, m2 = list(root.rglob(p1)), list(root.rglob(p2))
-        if m1:
-            found["S1"][name] = m1[0]
-        if m2:
-            found["S2"][name] = m2[0]
-    return found
-
-
-@st.cache_resource
-def load_model(path_str: str):
-    return joblib.load(path_str)
-
-
-def build_s1_row():
-    station = st.session_state["in_station"]
-    wd = st.session_state["in_wd"]
-    month = int(st.session_state["in_month"])
-    hour = int(st.session_state["in_hour"])
-    dayofweek = int(st.session_state["in_dayofweek"])
-    pm10 = float(st.session_state["in_pm10"])
-    so2 = float(st.session_state["in_so2"])
-    no2 = float(st.session_state["in_no2"])
-    co = float(st.session_state["in_co"])
-    o3 = float(st.session_state["in_o3"])
-    temp = float(st.session_state["in_temp"])
-    pres = float(st.session_state["in_pres"])
-    dewp = float(st.session_state["in_dewp"])
-    rain = float(st.session_state["in_rain"])
-    wspm = float(st.session_state["in_wspm"])
-
-    is_weekend = 1 if dayofweek >= 5 else 0
-    rh = float(np.clip(100.0 * np.exp((17.625 * dewp) / (243.04 + dewp)) / np.exp((17.625 * temp) / (243.04 + temp)), 0.0, 100.0))
-    rad = np.deg2rad(WIND_DIR_DEG.get(wd, 0.0))
-    row = {
-        "station": station, "wd": wd,
-        "PM10": pm10, "SO2": so2, "NO2": no2, "CO": co, "O3": o3,
-        "TEMP": temp, "PRES": pres, "DEWP": dewp, "RAIN": rain, "WSPM": wspm,
-        "PM10_missing": 0, "SO2_missing": 0, "NO2_missing": 0, "CO_missing": 0, "O3_missing": 0,
-        "TEMP_missing": 0, "PRES_missing": 0, "DEWP_missing": 0, "RAIN_missing": 0, "WSPM_missing": 0,
-        "month": month, "hour": hour, "dayofweek": dayofweek, "is_weekend": is_weekend,
-        "hour_sin": np.sin(2 * np.pi * hour / 24.0), "hour_cos": np.cos(2 * np.pi * hour / 24.0),
-        "month_sin": np.sin(2 * np.pi * month / 12.0), "month_cos": np.cos(2 * np.pi * month / 12.0),
-        "TEMP_DEWP_DIFF": temp - dewp, "RH": rh, "wd_missing": 0,
-        "wind_u": -wspm * np.sin(rad), "wind_v": -wspm * np.cos(rad),
-    }
-    return pd.DataFrame([row])
-
-
-def predict_with_model(model, df_in: pd.DataFrame) -> np.ndarray:
-    X_in = df_in[list(model.feature_names_in_)] if hasattr(model, "feature_names_in_") else df_in
-    return np.clip(model.predict(X_in), 0.0, None)
-
-
-def compute_s1_predictions(models_s1: dict):
-    df_in = build_s1_row()
-    preds = {}
-    for m_name, m_path in models_s1.items():
-        try:
-            mdl = load_model(str(m_path))
-            preds[m_name] = float(predict_with_model(mdl, df_in)[0])
-        except Exception as exc:
-            st.warning(f"{m_name} çalıştırılamadı: {exc}")
-    st.session_state["last_preds"] = preds
-    st.session_state["last_meta"] = {
-        "station": st.session_state["in_station"],
-        "wspm": float(st.session_state["in_wspm"]),
-        "wd": st.session_state["in_wd"],
-    }
-
-
 models = discover_models(".")
 total_s1, total_s2 = len(models["S1"]), len(models["S2"])
+ext_inference = _load_external_inference_module()
 
 if "last_preds" not in st.session_state and models["S1"]:
     compute_s1_predictions(models["S1"])
 
-# --- Sidebar ---
 with st.sidebar:
     st.markdown("### Model Kontrol Paneli")
     scenario = st.radio("Senaryo", ["S1", "S2"], horizontal=True, help="S1: Anlık ölçüm | S2: Zaman serisi (lag)")
@@ -416,6 +475,9 @@ with st.sidebar:
         st.success(f"Aktif: **{selected_model_name}** ({scenario})")
     else:
         st.warning(f"{scenario} için model bulunamadı.")
+
+    st.caption(f"Sınıf Protokolü: `0–5` ({THRESHOLD_POLICY})")
+    st.caption("inference.py köprüsü: " + ("Aktif" if ext_inference else "Yerel fallback"))
 
     st.divider()
     st.markdown("#### Yüklü Modeller")
@@ -428,7 +490,6 @@ with st.sidebar:
             for m_name, m_path in models[sc].items():
                 st.caption(f"**{sc} • {m_name}:** `{m_path}`")
 
-# --- Üst Başlık ---
 st.markdown(
     f'<div class="app-header">'
     f'<div><div class="app-title">PM2.5 Hava Kalitesi Tahmin Sistemi</div>'
@@ -447,7 +508,6 @@ with tab1:
         compute_s1_predictions(models["S1"])
 
     col_left, col_right = st.columns([1.1, 1.1], gap="large")
-
     cur_preds = st.session_state.get("last_preds", {})
     cur_primary = selected_model_name if (scenario == "S1" and selected_model_name in cur_preds) else (list(cur_preds.keys())[0] if cur_preds else None)
     cur_color = pm25_to_category(cur_preds[cur_primary])[2] if cur_primary else "#2563EB"
@@ -506,7 +566,6 @@ with tab1:
             avg_val = float(np.mean(list(all_preds.values())))
 
             render_3d_atmosphere(val, color, meta["station"], meta["wspm"], meta["wd"])
-
             gauge_svg = render_svg_gauge(val, color, bg_color, label)
             summary_html = (
                 f'<div class="ui-card">'
@@ -514,7 +573,7 @@ with tab1:
                 f'<div class="kpi-grid">'
                 f'<div class="kpi-box"><div class="kpi-lbl">Seçili Model ({primary_name})</div>'
                 f'<div class="kpi-val" style="color:{color};">Seviye {level}</div>'
-                f'<div class="kpi-sub">6 kademeli AQI sınıfı</div></div>'
+                f'<div class="kpi-sub">0–5 AQI sınıfı ({THRESHOLD_POLICY})</div></div>'
                 f'<div class="kpi-box"><div class="kpi-lbl">Model Ortalaması</div>'
                 f'<div class="kpi-val">{avg_val:.2f} <span style="font-size:0.82rem;color:#64748B;">µg/m³</span></div>'
                 f'<div class="kpi-sub">{len(all_preds)} aktif S1 modeli</div></div>'
@@ -555,8 +614,8 @@ with tab2:
                 if not selected_model_name:
                     st.error(f"{scenario} senaryosu için aktif model bulunamadı.")
                 else:
-                    model = load_model(str(models[scenario][selected_model_name]))
-                    preds = predict_with_model(model, df_batch)
+                    model = load_model(str(models[scenario][selected_model_name]), selected_model_name)
+                    preds = predict_with_model(model, df_batch, scenario=scenario, model_name=selected_model_name)
                     out = df_batch.copy()
                     out["pm25_pred"] = np.round(preds, 2)
                     cats = [pm25_to_category(v) for v in preds]
