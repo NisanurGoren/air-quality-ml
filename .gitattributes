@@ -39,3 +39,8 @@
 /results/figures/xgboost_shap_v1/s2_tuned_shap_values.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
 /results/figures/xgboost_shap_v1/sample_keys.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
 /results/figures/xgboost_shap_v1/local_explanations.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# Preserve published XGBoost final test metrics SHA-256.
+/results/metrics/xgboost_S1_common_tuned_v1_test.json -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+/results/metrics/xgboost_S2_common_tuned_v1_test.json -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
+/results/metrics/xgboost_final_test_comparison.csv -text !eol whitespace=trailing-space,space-before-tab,cr-at-eol
