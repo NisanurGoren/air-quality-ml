@@ -116,3 +116,17 @@ Dört sonuç dosyası ve ayrıntılı yorum
 yer alır. Saatlik ve 24 saatlik sonuçlar ayrı tutulur.
 Bütün modellerin ortak kapsamı, nihai test ve ekip protokol onayı bu
 teslimle tamamlanmış sayılmaz.
+
+
+## Onaylanan protokolle nihai GB değerlendirmesi
+
+Ortak `keep_outer_train` kararı artık kaydedilmiştir; GB'nin mevcut modelleri
+korunarak [nihai test rehberi](gradient_boosting_final_evaluation.md) izlenir.
+`final_evaluation --mode evaluate` iki senaryonun test tahminlerini, saatlik ve
+24 saatlik metriklerini, hata tablolarını, grafiğini ve final raporunu üretir.
+Yeniden eğitim yapılmaz; diğer model ve arayüz kodları değiştirilmez.
+Gerçek çalıştırma yerel model/veri paketlerini gerektirir. Diğer üç ailenin
+S1/S2 test CSV'leri geldiğinde aynı GB aracındaki `--mode compare` ortak maske,
+LR karşılaştırması ve hedeflerin ölçümünü tamamlar. Eski bekleyen train/refit
+maddesi onaylanan protokol için çözülmüştür; gerçek test sonucu bu belge
+editiyle üretilmiş sayılmaz.

@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "approved": true,
+  "approval_reference": "Team final_test_protocol.md; user request to finish Gradient Boosting final evaluation.",
+  "train_validation_refit_decision": "keep_outer_train",
+  "prediction_policy": "clip_zero",
+  "class_policy": "shared_upper_inclusive",
+  "rolling": {
+    "window": "(t-24h,t]",
+    "group_key": "station",
+    "same_split": true,
+    "min_paired_hours": 18
+  },
+  "success_criterion": {
+    "comparison_model": "linear_regression",
+    "min_relative_rmse_reduction": 0.1,
+    "min_level_accuracy": 0.8,
+    "accuracy_scale": "hourly"
+  },
+  "test_parquet_sha256": {
+    "S1_X_test_raw_pretransform.parquet": "c8099a0191a676b7e816f840f0f0aa3f07ede24dd30ac7753eb6e9c9a6735af3",
+    "S2_X_test_raw_pretransform.parquet": "a774f8ce17aa69f6d416d6154b58a5643571b5cdb5e05926e81122663f0de668",
+    "S2_full_context_test_pretransform.parquet": "0f90bb9fe9f2f267f9b1ab3d5854712ae92abc3d15d80854e8fe67387fc8f035",
+    "keys_test.parquet": "e12ab69496c3adb94c33d8005c9cc25ff186cc94a85b636e81b57bbfa51ca2d1",
+    "y_test.parquet": "7c3f121ebdf8303c0524b4d9404cd2dad2d53240d7a47fdb95125948094e459c"
+  },
+  "source_protocol_url": "https://github.com/NisanurGoren/air-quality-ml/blob/a7a6ba800b9ee0eed9f56cfccb4bcd61b75e17ce/docs/final_test_protocol.md",
+  "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+  "preprocessing_version": "shared_pr11_3a1fac5_gb_v1",
+  "scenarios": {
+    "S1": {
+      "run_id": "gradient_boosting_S1_common_tuned_v1",
+      "model_sha256": "91d9ad86f0be52573519352a16d1258a7f2ba1a859eebe0b85bbfc113a48cc84",
+      "metadata_sha256": "0d6a2a3688d4436ccfcfa790d82b71276ebf8f40153b9f3005ed3eaf64fdf2a2",
+      "validation_rmse": 23.56862279125918
+    },
+    "S2": {
+      "run_id": "gradient_boosting_S2_common_tuned_v1",
+      "model_sha256": "dc8c948f8630973136699edc689807863313cd6c1375341aea44629a0d2f3ee1",
+      "metadata_sha256": "556707107e4850cdbd10fc78d1e112085473cd2b16f8608ef08a95fa60ff7161",
+      "validation_rmse": 14.137033121706104
+    }
+  }
+}
