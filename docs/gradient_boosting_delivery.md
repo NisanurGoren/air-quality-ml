@@ -90,3 +90,56 @@ nedensel açıklama veya tüm veri için başarısızlık değildir.
 
 Bu bağımsız teslim paketi, ekip kararlarını verilmiş gibi göstermez; model
 veya test metriklerini değiştirmez. Ekran entegrasyonu Berke'nin kapsamındadır.
+
+
+
+## 24 saatlik validation raporu
+
+Kayıtlı tahminlerden 24 saatlik validation değerlendirmesi için
+[rolling validation rehberini](gradient_boosting_rolling_validation.md) kullanın.
+Minimum 18 saat, seçilmiş sınıf kuralı ve dahil edilen modellerin ortak saat
+maskesi açıkça kaydedilir. Varsayılan kapsam sadece GB S1/S2'dir; tüm ekip
+kapsamı veya nihai test onayı iddia edilmez. Diğer modellerin aynı anahtarlı
+validation CSV'leri opsiyonel kapsam girdisi olarak verilebilir.
+
+Bu araç nihai test veya train+validation refit yapmaz. Yerel validation
+sonuçlarının üretilmesi, ortak test protokolünün kesinleşmesini beklemez.
+
+
+### Gerçek 24 saatlik validation teslimi tamamlandı
+
+GB S1/S2 için aynı 61241 geçerli pencere değerlendirildi
+(`shared_upper_inclusive`, minimum 18 ortak saat, kapsam yalnız GB).
+S1 RMSE=14.931505 ve accuracy=%80.17; S2 RMSE=4.701806 ve accuracy=%93.08.
+Dört sonuç dosyası ve ayrıntılı yorum
+[24 saatlik validation rehberinde](gradient_boosting_rolling_validation.md#dogrulanmis-gercek-validation-sonuclari)
+yer alır. Saatlik ve 24 saatlik sonuçlar ayrı tutulur.
+Bütün modellerin ortak kapsamı, nihai test ve ekip protokol onayı bu
+teslimle tamamlanmış sayılmaz.
+
+
+## Onaylanan protokolle nihai GB değerlendirmesi
+
+Ortak `keep_outer_train` kararı artık kaydedilmiştir; GB'nin mevcut modelleri
+korunarak [nihai test rehberi](gradient_boosting_final_evaluation.md) izlenir.
+`final_evaluation --mode evaluate` iki senaryonun test tahminlerini, saatlik ve
+24 saatlik metriklerini, hata tablolarını, grafiğini ve final raporunu üretir.
+Yeniden eğitim yapılmaz; diğer model ve arayüz kodları değiştirilmez.
+Gerçek çalıştırma yerel model/veri paketlerini gerektirir. Diğer üç ailenin
+S1/S2 test CSV'leri geldiğinde aynı GB aracındaki `--mode compare` ortak maske,
+LR karşılaştırması ve hedeflerin ölçümünü tamamlar. Eski bekleyen train/refit
+maddesi onaylanan protokol için çözülmüştür; gerçek test sonucu bu belge
+editiyle üretilmiş sayılmaz.
+
+
+### GB gerçek nihai test teslimi
+
+[Final sonuç raporu](gradient_boosting_final_results.md) tamamlandı:
+61837 test satırında S1 saatlik RMSE=22.065882, accuracy=%72.55;
+S2 RMSE=12.311413, accuracy=%84.45. 60871 geçerli 24 saatlik pencerede
+accuracy S1=%81.81, S2=%95.02. Yeniden eğitim/refit yapılmadı.
+Grafik, metrikler, grup hataları ve yorumlar teslim edildi; büyük tahmin
+CSV'leri ayrı `GB_Final_Test_Results.zip` paketinde korunur.
+GB modeline ait nihai ölçüm tamamlanmıştır. Ortak LR/RF/XGBoost maskesi,
+LR referansına göre hedef hesabı ve Berke'nin ekran bağlantısı doğrulaması
+kalan ekip işleridir.
