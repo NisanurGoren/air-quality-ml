@@ -1,0 +1,740 @@
+{
+  "split": "test",
+  "model_family": "Gradient Boosting",
+  "training_performed": false,
+  "refit_performed": false,
+  "training_scope": "existing_outer_train",
+  "class_policy": "shared_upper_inclusive",
+  "prediction_policy": "clip_zero",
+  "config_sha256": "a5b4effd48208a56da1605d8e33b4824e5c7c9b9153e092e5ef345e99613df24",
+  "protocol": {
+    "schema_version": 1,
+    "approved": true,
+    "approval_reference": "Team final_test_protocol.md; user request to finish Gradient Boosting final evaluation.",
+    "train_validation_refit_decision": "keep_outer_train",
+    "prediction_policy": "clip_zero",
+    "class_policy": "shared_upper_inclusive",
+    "rolling": {
+      "window": "(t-24h,t]",
+      "group_key": "station",
+      "same_split": true,
+      "min_paired_hours": 18
+    },
+    "success_criterion": {
+      "comparison_model": "linear_regression",
+      "min_relative_rmse_reduction": 0.1,
+      "min_level_accuracy": 0.8,
+      "accuracy_scale": "hourly"
+    },
+    "test_parquet_sha256": {
+      "S1_X_test_raw_pretransform.parquet": "c8099a0191a676b7e816f840f0f0aa3f07ede24dd30ac7753eb6e9c9a6735af3",
+      "S2_X_test_raw_pretransform.parquet": "a774f8ce17aa69f6d416d6154b58a5643571b5cdb5e05926e81122663f0de668",
+      "S2_full_context_test_pretransform.parquet": "0f90bb9fe9f2f267f9b1ab3d5854712ae92abc3d15d80854e8fe67387fc8f035",
+      "keys_test.parquet": "e12ab69496c3adb94c33d8005c9cc25ff186cc94a85b636e81b57bbfa51ca2d1",
+      "y_test.parquet": "7c3f121ebdf8303c0524b4d9404cd2dad2d53240d7a47fdb95125948094e459c"
+    },
+    "source_protocol_url": "https://github.com/NisanurGoren/air-quality-ml/blob/a7a6ba800b9ee0eed9f56cfccb4bcd61b75e17ce/docs/final_test_protocol.md",
+    "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+    "preprocessing_version": "shared_pr11_3a1fac5_gb_v1",
+    "scenarios": {
+      "S1": {
+        "run_id": "gradient_boosting_S1_common_tuned_v1",
+        "model_sha256": "91d9ad86f0be52573519352a16d1258a7f2ba1a859eebe0b85bbfc113a48cc84",
+        "metadata_sha256": "0d6a2a3688d4436ccfcfa790d82b71276ebf8f40153b9f3005ed3eaf64fdf2a2",
+        "validation_rmse": 23.56862279125918
+      },
+      "S2": {
+        "run_id": "gradient_boosting_S2_common_tuned_v1",
+        "model_sha256": "dc8c948f8630973136699edc689807863313cd6c1375341aea44629a0d2f3ee1",
+        "metadata_sha256": "556707107e4850cdbd10fc78d1e112085473cd2b16f8608ef08a95fa60ff7161",
+        "validation_rmse": 14.137033121706104
+      }
+    }
+  },
+  "coverage_scope": "gb_predictions_only_not_team_intersection",
+  "project_success": {
+    "status": "pending_LR_and_all_model_common_coverage"
+  },
+  "experiments": {
+    "S1": {
+      "metadata": {
+        "run_id": "gradient_boosting_S1_common_tuned_v1",
+        "scenario": "S1",
+        "split": "validation",
+        "mode": "tune",
+        "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+        "preprocessing_version": "shared_pr11_3a1fac5_gb_v1",
+        "preprocessing_source_commit": "3a1fac5ca5b65a0780bf934e8da36b54c019d754",
+        "metrics": {
+          "rmse": 23.56862279125918,
+          "mse": 555.4799802766616,
+          "mae": 13.327633059851642,
+          "r2": 0.9169876473275785,
+          "training_seconds": 5027.661939599988,
+          "prediction_seconds": 0.602731799997855
+        },
+        "n_samples": 61823,
+        "feature_order": [
+          "station",
+          "wd",
+          "PM10",
+          "SO2",
+          "NO2",
+          "CO",
+          "O3",
+          "TEMP",
+          "PRES",
+          "DEWP",
+          "RAIN",
+          "WSPM",
+          "PM10_missing",
+          "SO2_missing",
+          "NO2_missing",
+          "CO_missing",
+          "O3_missing",
+          "TEMP_missing",
+          "PRES_missing",
+          "DEWP_missing",
+          "RAIN_missing",
+          "WSPM_missing",
+          "month",
+          "hour",
+          "dayofweek",
+          "is_weekend",
+          "hour_sin",
+          "hour_cos",
+          "month_sin",
+          "month_cos",
+          "TEMP_DEWP_DIFF",
+          "RH",
+          "wd_missing",
+          "wind_u",
+          "wind_v"
+        ],
+        "negative_prediction_policy": "np.clip(y_pred, 0.0, None)",
+        "allow_boundary_history": true,
+        "use_lagged_pm25": true,
+        "cv_gap_hours": 0,
+        "cv_n_splits": 3,
+        "cv_rmse": 24.767586972160974,
+        "model_params": {
+          "alpha": 0.9,
+          "ccp_alpha": 0.0,
+          "criterion": "deprecated",
+          "init": null,
+          "learning_rate": 0.05,
+          "loss": "squared_error",
+          "max_depth": 4,
+          "max_features": null,
+          "max_leaf_nodes": null,
+          "min_impurity_decrease": 0.0,
+          "min_samples_leaf": 10,
+          "min_samples_split": 2,
+          "min_weight_fraction_leaf": 0.0,
+          "n_estimators": 300,
+          "n_iter_no_change": null,
+          "random_state": 42,
+          "subsample": 0.8,
+          "tol": 0.0001,
+          "validation_fraction": 0.1,
+          "verbose": 0,
+          "warm_start": false
+        },
+        "versions": {
+          "python": "3.12.10",
+          "sklearn": "1.9.1",
+          "numpy": "2.5.5",
+          "pandas": "2.3.3",
+          "joblib": "1.6.0"
+        },
+        "input_sha256": {
+          "tuning_contract_manifest.json": "fe003844cbdbe4c138bc0784e2da8b4ac058c2af3ea3da19b7c28cfc300a17f8",
+          "split_manifest.csv": "6d60ba57dc1f3731a9d2bf0d72c29c4d01bcb0d634ced9bf7dd26f99d14a6668",
+          "S1_X_train_raw_pretransform.parquet": "f2e0ae04137df7382f560824c0edf4bcc37be4c58ba2a7ab8b3cab4321b5d098",
+          "S1_X_val_raw_pretransform.parquet": "9f9af3da81c03e0e5463e89368c11bbfb3b373c10f6632644e608e489ba11f7a",
+          "keys_train.parquet": "21e16871a552f269ac6b39c6d069d869ad6a5e95f015a0b5eec91b1859c7e4af",
+          "keys_val.parquet": "bbe46a973d1f856d20f92c6f1e9425e044cf381e89686aa01bf27578b2e7fae3",
+          "y_train.parquet": "2c6ae9ea0ad2b6b4301272972879a4fb0c608019f8110d5d9caa93eac7fdf614",
+          "y_val.parquet": "06301c850d5b8092a62645d40e44d7e6019cd14cadae3006b436968508b0fdd1"
+        }
+      },
+      "model_sha256": "91d9ad86f0be52573519352a16d1258a7f2ba1a859eebe0b85bbfc113a48cc84",
+      "metadata_sha256": "0d6a2a3688d4436ccfcfa790d82b71276ebf8f40153b9f3005ed3eaf64fdf2a2"
+    },
+    "S2": {
+      "metadata": {
+        "run_id": "gradient_boosting_S2_common_tuned_v1",
+        "scenario": "S2",
+        "split": "validation",
+        "mode": "tune",
+        "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+        "preprocessing_version": "shared_pr11_3a1fac5_gb_v1",
+        "preprocessing_source_commit": "3a1fac5ca5b65a0780bf934e8da36b54c019d754",
+        "metrics": {
+          "rmse": 14.137033121706104,
+          "mse": 199.8557054842154,
+          "mae": 6.588220086365183,
+          "r2": 0.9701330508815309,
+          "training_seconds": 28809.738040300028,
+          "prediction_seconds": 0.7883152999565937
+        },
+        "n_samples": 61823,
+        "feature_order": [
+          "station",
+          "wd",
+          "PM10",
+          "SO2",
+          "NO2",
+          "CO",
+          "O3",
+          "TEMP",
+          "PRES",
+          "DEWP",
+          "RAIN",
+          "WSPM",
+          "PM10_missing",
+          "SO2_missing",
+          "NO2_missing",
+          "CO_missing",
+          "O3_missing",
+          "TEMP_missing",
+          "PRES_missing",
+          "DEWP_missing",
+          "RAIN_missing",
+          "WSPM_missing",
+          "month",
+          "hour",
+          "dayofweek",
+          "is_weekend",
+          "hour_sin",
+          "hour_cos",
+          "month_sin",
+          "month_cos",
+          "TEMP_DEWP_DIFF",
+          "RH",
+          "wd_missing",
+          "wind_u",
+          "wind_v",
+          "PM10_lag_1",
+          "PM10_lag_3",
+          "SO2_lag_1",
+          "NO2_lag_1",
+          "NO2_lag_3",
+          "CO_lag_1",
+          "CO_lag_3",
+          "O3_lag_1",
+          "TEMP_lag_1",
+          "PRES_lag_1",
+          "DEWP_lag_1",
+          "RAIN_lag_1",
+          "WSPM_lag_1",
+          "WSPM_lag_3",
+          "wind_u_lag_1",
+          "wind_v_lag_1",
+          "RH_lag_1",
+          "PM2.5_lag_1",
+          "PM2.5_lag_1_missing",
+          "PM2.5_lag_2",
+          "PM2.5_lag_2_missing",
+          "PM2.5_lag_3",
+          "PM2.5_lag_3_missing",
+          "PM2.5_lag_6",
+          "PM2.5_lag_6_missing",
+          "PM2.5_lag_12",
+          "PM2.5_lag_12_missing",
+          "PM2.5_lag_24",
+          "PM2.5_lag_24_missing",
+          "PM2.5_roll_mean_3",
+          "PM2.5_roll_std_3",
+          "PM2.5_roll_mean_6",
+          "PM2.5_roll_std_6",
+          "PM2.5_roll_mean_12",
+          "PM2.5_roll_std_12",
+          "PM2.5_roll_mean_24",
+          "PM2.5_roll_std_24",
+          "PM2.5_diff_1_2"
+        ],
+        "negative_prediction_policy": "np.clip(y_pred, 0.0, None)",
+        "allow_boundary_history": true,
+        "use_lagged_pm25": true,
+        "cv_gap_hours": 0,
+        "cv_n_splits": 3,
+        "cv_rmse": 13.432811394176168,
+        "model_params": {
+          "alpha": 0.9,
+          "ccp_alpha": 0.0,
+          "criterion": "deprecated",
+          "init": null,
+          "learning_rate": 0.1,
+          "loss": "squared_error",
+          "max_depth": 4,
+          "max_features": null,
+          "max_leaf_nodes": null,
+          "min_impurity_decrease": 0.0,
+          "min_samples_leaf": 20,
+          "min_samples_split": 2,
+          "min_weight_fraction_leaf": 0.0,
+          "n_estimators": 200,
+          "n_iter_no_change": null,
+          "random_state": 42,
+          "subsample": 0.8,
+          "tol": 0.0001,
+          "validation_fraction": 0.1,
+          "verbose": 0,
+          "warm_start": false
+        },
+        "versions": {
+          "python": "3.12.10",
+          "sklearn": "1.9.1",
+          "numpy": "2.5.5",
+          "pandas": "2.3.3",
+          "joblib": "1.6.0"
+        },
+        "input_sha256": {
+          "tuning_contract_manifest.json": "fe003844cbdbe4c138bc0784e2da8b4ac058c2af3ea3da19b7c28cfc300a17f8",
+          "split_manifest.csv": "6d60ba57dc1f3731a9d2bf0d72c29c4d01bcb0d634ced9bf7dd26f99d14a6668",
+          "S2_X_train_raw_pretransform.parquet": "691a7b2916849a52dd4bac6b3452ab3f64d0e6eb145c21f87cf77fadc681dfc8",
+          "S2_X_val_raw_pretransform.parquet": "8cc12624e4362a925e7194cc963655034ba1f09b1fa1453f757133fc1a8a46c8",
+          "keys_train.parquet": "21e16871a552f269ac6b39c6d069d869ad6a5e95f015a0b5eec91b1859c7e4af",
+          "keys_val.parquet": "bbe46a973d1f856d20f92c6f1e9425e044cf381e89686aa01bf27578b2e7fae3",
+          "y_train.parquet": "2c6ae9ea0ad2b6b4301272972879a4fb0c608019f8110d5d9caa93eac7fdf614",
+          "y_val.parquet": "06301c850d5b8092a62645d40e44d7e6019cd14cadae3006b436968508b0fdd1"
+        }
+      },
+      "model_sha256": "dc8c948f8630973136699edc689807863313cd6c1375341aea44629a0d2f3ee1",
+      "metadata_sha256": "556707107e4850cdbd10fc78d1e112085473cd2b16f8608ef08a95fa60ff7161"
+    }
+  },
+  "results": {
+    "S1": {
+      "run_id": "gradient_boosting_S1_common_tuned_v1",
+      "hourly": {
+        "n_samples": 61837,
+        "regression": {
+          "rmse": 22.06588240356326,
+          "mae": 13.415028403056253,
+          "mse": 486.9031662478827,
+          "r2": 0.9433084839165512
+        },
+        "air_quality": {
+          "accuracy": 0.7255203195497841,
+          "per_class": {
+            "0": {
+              "precision": 0.6462779364812636,
+              "recall": 0.5194489465153971,
+              "f1": 0.5759640584050917,
+              "support": 7404
+            },
+            "1": {
+              "precision": 0.7407721920289855,
+              "recall": 0.7378898099588338,
+              "f1": 0.73932819165466,
+              "support": 17733
+            },
+            "2": {
+              "precision": 0.494301392992824,
+              "recall": 0.5349474645957059,
+              "f1": 0.5138218516893375,
+              "support": 6567
+            },
+            "3": {
+              "precision": 0.7561017729679945,
+              "recall": 0.840532411851283,
+              "f1": 0.7960847298402982,
+              "support": 15627
+            },
+            "4": {
+              "precision": 0.7945174949855137,
+              "recall": 0.749185667752443,
+              "f1": 0.7711859823698015,
+              "support": 9517
+            },
+            "5": {
+              "precision": 0.8712518347661984,
+              "recall": 0.8328322309079976,
+              "f1": 0.8516089362574298,
+              "support": 4989
+            }
+          },
+          "macro_f1": 0.7079989583694365,
+          "weighted_f1": 0.7241244378204525,
+          "confusion_matrix": [
+            [
+              3846,
+              3475,
+              50,
+              21,
+              8,
+              4
+            ],
+            [
+              2104,
+              13085,
+              2221,
+              320,
+              3,
+              0
+            ],
+            [
+              0,
+              933,
+              3513,
+              2116,
+              4,
+              1
+            ],
+            [
+              1,
+              171,
+              1307,
+              13135,
+              1009,
+              4
+            ],
+            [
+              0,
+              0,
+              16,
+              1766,
+              7130,
+              605
+            ],
+            [
+              0,
+              0,
+              0,
+              14,
+              820,
+              4155
+            ]
+          ],
+          "within_one_level_accuracy": 0.990022155020457
+        }
+      },
+      "rolling_24h": {
+        "valid_windows": 60871,
+        "total_anchor_hours": 61837,
+        "metrics": {
+          "n_samples": 60871,
+          "regression": {
+            "rmse": 13.45640945913627,
+            "mae": 9.179626200273475,
+            "mse": 181.07495553193206,
+            "r2": 0.9721500341184331
+          },
+          "air_quality": {
+            "accuracy": 0.8181235728014983,
+            "per_class": {
+              "0": {
+                "precision": 0.6290630975143403,
+                "recall": 0.43327480245829675,
+                "f1": 0.5131271120353522,
+                "support": 2278
+              },
+              "1": {
+                "precision": 0.8814928365072814,
+                "recall": 0.8294130700099855,
+                "f1": 0.8546603023980336,
+                "support": 18026
+              },
+              "2": {
+                "precision": 0.6179495874307674,
+                "recall": 0.6764414748824549,
+                "f1": 0.6458739441195581,
+                "support": 8082
+              },
+              "3": {
+                "precision": 0.8435149691882188,
+                "recall": 0.9100141339056693,
+                "f1": 0.8755036261079774,
+                "support": 19103
+              },
+              "4": {
+                "precision": 0.8273990447242727,
+                "recall": 0.8267707994359474,
+                "f1": 0.8270848027779285,
+                "support": 9219
+              },
+              "5": {
+                "precision": 0.9226790089844813,
+                "recall": 0.8140763872207543,
+                "f1": 0.864982133741705,
+                "support": 4163
+              }
+            },
+            "macro_f1": 0.7635386535300924,
+            "weighted_f1": 0.8172286405305463,
+            "confusion_matrix": [
+              [
+                987,
+                1291,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                582,
+                14951,
+                2482,
+                11,
+                0,
+                0
+              ],
+              [
+                0,
+                714,
+                5467,
+                1901,
+                0,
+                0
+              ],
+              [
+                0,
+                5,
+                898,
+                17384,
+                816,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                1313,
+                7622,
+                284
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                774,
+                3389
+              ]
+            ],
+            "within_one_level_accuracy": 0.9997371490529152
+          }
+        }
+      }
+    },
+    "S2": {
+      "run_id": "gradient_boosting_S2_common_tuned_v1",
+      "hourly": {
+        "n_samples": 61837,
+        "regression": {
+          "rmse": 12.311413197350255,
+          "mae": 6.585821352635459,
+          "mse": 151.57089491589002,
+          "r2": 0.9823521709806826
+        },
+        "air_quality": {
+          "accuracy": 0.8444943965586946,
+          "per_class": {
+            "0": {
+              "precision": 0.762687288545191,
+              "recall": 0.6393841166936791,
+              "f1": 0.6956138417456469,
+              "support": 7404
+            },
+            "1": {
+              "precision": 0.819846329900278,
+              "recall": 0.848418203349687,
+              "f1": 0.8338875956102427,
+              "support": 17733
+            },
+            "2": {
+              "precision": 0.7192880070032098,
+              "recall": 0.7507233135373839,
+              "f1": 0.7346695477237165,
+              "support": 6567
+            },
+            "3": {
+              "precision": 0.8931034482758621,
+              "recall": 0.9115633198950535,
+              "f1": 0.9022389714032365,
+              "support": 15627
+            },
+            "4": {
+              "precision": 0.9055109797297297,
+              "recall": 0.9012293790059893,
+              "f1": 0.9033651061140661,
+              "support": 9517
+            },
+            "5": {
+              "precision": 0.9374375374775135,
+              "recall": 0.9400681499298457,
+              "f1": 0.9387510008006406,
+              "support": 4989
+            }
+          },
+          "macro_f1": 0.8347543438995916,
+          "weighted_f1": 0.8432212332607206,
+          "confusion_matrix": [
+            [
+              4734,
+              2612,
+              22,
+              27,
+              6,
+              3
+            ],
+            [
+              1470,
+              15045,
+              1149,
+              67,
+              2,
+              0
+            ],
+            [
+              2,
+              650,
+              4930,
+              980,
+              5,
+              0
+            ],
+            [
+              1,
+              44,
+              750,
+              14245,
+              586,
+              1
+            ],
+            [
+              0,
+              0,
+              3,
+              628,
+              8577,
+              309
+            ],
+            [
+              0,
+              0,
+              0,
+              3,
+              296,
+              4690
+            ]
+          ],
+          "within_one_level_accuracy": 0.9969920921131361
+        }
+      },
+      "rolling_24h": {
+        "valid_windows": 60871,
+        "total_anchor_hours": 61837,
+        "metrics": {
+          "n_samples": 60871,
+          "regression": {
+            "rmse": 4.156893582463103,
+            "mae": 2.484307302335326,
+            "mse": 17.279764255922927,
+            "r2": 0.9973423114005178
+          },
+          "air_quality": {
+            "accuracy": 0.9502061737116196,
+            "per_class": {
+              "0": {
+                "precision": 0.8895410885805763,
+                "recall": 0.7317822651448639,
+                "f1": 0.8029865125240848,
+                "support": 2278
+              },
+              "1": {
+                "precision": 0.9509529301916845,
+                "recall": 0.9605014978364584,
+                "f1": 0.9557033643363785,
+                "support": 18026
+              },
+              "2": {
+                "precision": 0.9067807115408454,
+                "recall": 0.9050977480821579,
+                "f1": 0.905938448201127,
+                "support": 8082
+              },
+              "3": {
+                "precision": 0.9627582644628099,
+                "recall": 0.9757106213683715,
+                "f1": 0.9691911707355121,
+                "support": 19103
+              },
+              "4": {
+                "precision": 0.9628624172005646,
+                "recall": 0.9618179845970278,
+                "f1": 0.9623399175168222,
+                "support": 9219
+              },
+              "5": {
+                "precision": 0.9720751083293211,
+                "recall": 0.9699735767475378,
+                "f1": 0.9710232054827462,
+                "support": 4163
+              }
+            },
+            "macro_f1": 0.9278637697994453,
+            "weighted_f1": 0.949666456900522,
+            "confusion_matrix": [
+              [
+                1667,
+                611,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                207,
+                17314,
+                505,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                282,
+                7315,
+                485,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                247,
+                18639,
+                217,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                236,
+                8867,
+                116
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                125,
+                4038
+              ]
+            ],
+            "within_one_level_accuracy": 1.0
+          }
+        }
+      }
+    }
+  },
+  "prediction_sha256": {
+    "S1": "41ea4fe6df5218b6eda115147fbbd3c20080f1c81ba2d8e7bc953127de9f52f0",
+    "S2": "84fe0ae2cac9d53dcdfe180707a7212b04d943ba458bdaf24e4df25fed6cc631"
+  }
+}
