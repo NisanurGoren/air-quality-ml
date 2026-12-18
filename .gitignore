@@ -29,4 +29,5 @@ Thumbs.db
 *.pkl
 *.pickle
 /runs/
+/results/random_forest_final_test_v1/
 *.log
