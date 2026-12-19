@@ -13,6 +13,23 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
+try:
+    from air_quality.models.gradient_boosting.inference import GradientBoostingPredictor
+    GB_INFERENCE_IMPORTED = True
+except ImportError:
+    GB_INFERENCE_IMPORTED = False
+
+    class GradientBoostingPredictor:
+        """Fallback sarmalayıcı (air_quality.models.gradient_boosting.inference bulunamazsa)."""
+
+        def __init__(self, model_path: Path):
+            self.model_path = Path(model_path)
+            self.model = joblib.load(self.model_path)
+
+        def predict(self, df_in: pd.DataFrame) -> np.ndarray:
+            X_in = df_in[list(self.model.feature_names_in_)] if hasattr(self.model, "feature_names_in_") else df_in
+            return np.clip(self.model.predict(X_in), 0.0, None)
+
 st.set_page_config(
     page_title="PM2.5 Hava Kalitesi Tahmin Sistemi",
     layout="wide",
@@ -130,14 +147,14 @@ WIND_DIRS = [
 ]
 WIND_DIR_DEG = {d: i * 22.5 for i, d in enumerate(WIND_DIRS)}
 
-# Ortak protokol: 0-5 sınıf etiketleri, shared_upper_inclusive
+# Ortak protokol: 0-5 sınıf etiketleri, 9/35.4/55.4/125.4/225.4, shared_upper_inclusive
 THRESHOLD_POLICY = "shared_upper_inclusive"
 PM25_CLASSES = [
-    (0, 35.0, "İyi", "#10B981", "#ECFDF5", "Hava kalitesi tatmin edici; açık hava aktiviteleri için uygundur."),
-    (1, 75.0, "Orta", "#D97706", "#FFFBEB", "Kabul edilebilir düzeyde; aşırı hassas bireyler dikkatli olmalıdır."),
-    (2, 115.0, "Hassas Gruplar İçin Sağlıksız", "#EA580C", "#FFF7ED", "Çocuklar, yaşlılar ve solunum rahatsızlığı olanlar dış mekan süresini azaltmalıdır."),
-    (3, 150.0, "Sağlıksız", "#DC2626", "#FEF2F2", "Herkes sağlık etkileri hissedebilir; uzun süreli dış mekan eforundan kaçınılmalıdır."),
-    (4, 250.0, "Çok Sağlıksız", "#9333EA", "#FAF5FF", "Sağlık uyarısı: Açık hava aktiviteleri sınırlandırılmalı, koruyucu önlem alınmalıdır."),
+    (0, 9.0, "İyi", "#10B981", "#ECFDF5", "Hava kalitesi tatmin edici; açık hava aktiviteleri için uygundur."),
+    (1, 35.4, "Orta", "#D97706", "#FFFBEB", "Kabul edilebilir düzeyde; aşırı hassas bireyler dikkatli olmalıdır."),
+    (2, 55.4, "Hassas Gruplar İçin Sağlıksız", "#EA580C", "#FFF7ED", "Çocuklar, yaşlılar ve solunum rahatsızlığı olanlar dış mekan süresini azaltmalıdır."),
+    (3, 125.4, "Sağlıksız", "#DC2626", "#FEF2F2", "Herkes sağlık etkileri hissedebilir; uzun süreli dış mekan eforundan kaçınılmalıdır."),
+    (4, 225.4, "Çok Sağlıksız", "#9333EA", "#FAF5FF", "Sağlık uyarısı: Açık hava aktiviteleri sınırlandırılmalı, koruyucu önlem alınmalıdır."),
     (5, float("inf"), "Tehlikeli", "#BE123C", "#FFF1F2", "Acil durum seviyesi: Dış mekânda bulunmaktan kaçınılmalıdır."),
 ]
 
@@ -175,18 +192,6 @@ def pm25_to_category(val: float):
         if val <= upper:
             return level, label, color, bg, advice
     return PM25_CLASSES[-1][0], PM25_CLASSES[-1][2], PM25_CLASSES[-1][3], PM25_CLASSES[-1][4], PM25_CLASSES[-1][5]
-
-
-class GradientBoostingPredictor:
-    """common_tuned_v1 Gradient Boosting modeli için açık sarmalayıcı."""
-
-    def __init__(self, model_path: Path):
-        self.model_path = Path(model_path)
-        self.model = joblib.load(self.model_path)
-
-    def predict(self, df_in: pd.DataFrame) -> np.ndarray:
-        X_in = df_in[list(self.model.feature_names_in_)] if hasattr(self.model, "feature_names_in_") else df_in
-        return np.clip(self.model.predict(X_in), 0.0, None)
 
 
 def _load_external_inference_module():
@@ -300,7 +305,7 @@ def predict_with_model(model, df_in: pd.DataFrame, scenario: str = "S1", model_n
         except TypeError:
             pass
     if isinstance(model, GradientBoostingPredictor):
-        return model.predict(df_in)
+        return np.clip(np.asarray(model.predict(df_in), dtype=float), 0.0, None)
     X_in = df_in[list(model.feature_names_in_)] if hasattr(model, "feature_names_in_") else df_in
     return np.clip(model.predict(X_in), 0.0, None)
 
@@ -477,6 +482,7 @@ with st.sidebar:
         st.warning(f"{scenario} için model bulunamadı.")
 
     st.caption(f"Sınıf Protokolü: `0–5` ({THRESHOLD_POLICY})")
+    st.caption("GB inference: " + ("Paketten (aktif)" if GB_INFERENCE_IMPORTED else "Yerel fallback"))
     st.caption("inference.py köprüsü: " + ("Aktif" if ext_inference else "Yerel fallback"))
 
     st.divider()
