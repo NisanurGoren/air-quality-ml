@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import importlib
 import json
@@ -11,10 +11,11 @@ from sklearn.base import clone
 
 
 def resolve_common_fold_preprocessor_class():
-    """CommonFoldPreprocessor sınıfını mevcut modüllerden bulur."""
+    """CommonFoldPreprocessor sÄ±nÄ±fÄ±nÄ± mevcut modÃ¼llerden bulur."""
     candidate_modules = [
         "air_quality.features.common_fold_preprocessor",
         "air_quality.features.fold_preprocessor",
+        "air_quality.models.gradient_boosting.common_preprocessing",
     ]
     for mod_name in candidate_modules:
         try:
@@ -24,8 +25,8 @@ def resolve_common_fold_preprocessor_class():
         except ImportError:
             continue
     raise ImportError(
-        "CommonFoldPreprocessor bulunamadı. Sınıfın bulunduğu modül adını "
-        "resolve_common_fold_preprocessor_class() içine ekleyebilirsin."
+        "CommonFoldPreprocessor bulunamadÄ±. SÄ±nÄ±fÄ±n bulunduÄŸu modÃ¼l adÄ±nÄ± "
+        "resolve_common_fold_preprocessor_class() iÃ§ine ekleyebilirsin."
     )
 
 
@@ -36,8 +37,8 @@ def build_chronological_hour_folds(
     n_splits: int = 3,
 ) -> list[tuple[str, np.ndarray, np.ndarray]]:
     """
-    Tam saat manifestosundaki 'train' saatlerini kronolojik sırayla n_splits
-    ardışık doğrulama bloğuna ayırır ve her fold için (fold_name, train_idx, val_idx) üretir.
+    Tam saat manifestosundaki 'train' saatlerini kronolojik sÄ±rayla n_splits
+    ardÄ±ÅŸÄ±k doÄŸrulama bloÄŸuna ayÄ±rÄ±r ve her fold iÃ§in (fold_name, train_idx, val_idx) Ã¼retir.
     """
     dt_series = pd.to_datetime(df[datetime_col])
     train_hours = (
@@ -53,7 +54,7 @@ def build_chronological_hour_folds(
         val_start = pd.Timestamp(val_hours[0])
         val_end = pd.Timestamp(val_hours[-1])
 
-        # O katın doğrulama penceresinden önceki tüm saatler eğitimdir (kronolojik ve sızıntısız)
+        # O katÄ±n doÄŸrulama penceresinden Ã¶nceki tÃ¼m saatler eÄŸitimdir (kronolojik ve sÄ±zÄ±ntÄ±sÄ±z)
         tr_idx = df.index[dt_series < val_start].to_numpy()
         va_idx = df.index[(dt_series >= val_start) & (dt_series <= val_end)].to_numpy()
 
@@ -66,7 +67,7 @@ def build_chronological_hour_folds(
 
 
 def _to_named_dataframe(transformed: Any, fallback_names: list[str] | None = None) -> pd.DataFrame:
-    """Preprocessor çıktısını sütun adlarıyla birlikte DataFrame'e çevirir."""
+    """Preprocessor Ã§Ä±ktÄ±sÄ±nÄ± sÃ¼tun adlarÄ±yla birlikte DataFrame'e Ã§evirir."""
     if isinstance(transformed, pd.DataFrame):
         return transformed.copy()
     arr = np.asarray(transformed)
@@ -123,7 +124,7 @@ def _compare_pair(
             both_nan = np.isnan(a) & np.isnan(b)
             valid = ~both_nan
             if not np.all(valid):
-                # Biri NaN diğeri sayısal olan satırlar varsa fark olarak işaretle
+                # Biri NaN diÄŸeri sayÄ±sal olan satÄ±rlar varsa fark olarak iÅŸaretle
                 if np.any(np.isnan(a) != np.isnan(b)):
                     differing_cols.append(col)
                     per_col_max_diff[col] = float("inf")
@@ -171,9 +172,9 @@ def compare_fold_and_common_preprocessors(
     n_splits: int = 3,
 ) -> dict[str, Any]:
     """
-    Öncesinde StationMedianImputer uygulamadan, V5 doldurulmamış girdi üzerinde
-    aynı 3 kronolojik katta FoldPreprocessor ve CommonFoldPreprocessor çıktılarını
-    her fold içinde yalnızca kendi eğitim kısmına fit ederek karşılaştırır.
+    Ã–ncesinde StationMedianImputer uygulamadan, V5 doldurulmamÄ±ÅŸ girdi Ã¼zerinde
+    aynÄ± 3 kronolojik katta FoldPreprocessor ve CommonFoldPreprocessor Ã§Ä±ktÄ±larÄ±nÄ±
+    her fold iÃ§inde yalnÄ±zca kendi eÄŸitim kÄ±smÄ±na fit ederek karÅŸÄ±laÅŸtÄ±rÄ±r.
     """
     folds = build_chronological_hour_folds(
         df=unimputed_df,
@@ -187,7 +188,7 @@ def compare_fold_and_common_preprocessors(
         tr_df = unimputed_df.loc[tr_idx].copy()
         va_df = unimputed_df.loc[va_idx].copy()
 
-        # Her sınıf yalnızca kendi fold eğitim verisine (tr_df) fit edilir
+        # Her sÄ±nÄ±f yalnÄ±zca kendi fold eÄŸitim verisine (tr_df) fit edilir
         p_fold = clone(fold_prep_template).fit(tr_df)
         p_common = clone(common_prep_template).fit(tr_df)
 
