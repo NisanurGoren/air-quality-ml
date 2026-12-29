@@ -257,6 +257,9 @@ def discover_models(root_dir: str = "."):
 def load_model(path_str: str, model_name: str = ""):
     path = Path(path_str)
     if model_name == "Gradient Boosting":
+        if GB_INFERENCE_IMPORTED:
+            scenario = "S2" if "s2" in path.name.lower() else "S1"
+            return GradientBoostingPredictor(scenario)
         return GradientBoostingPredictor(path)
     return joblib.load(path)
 
