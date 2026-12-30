@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "model_family": "XGBoost",
+  "selection_split": "validation",
+  "selection_metric": "hourly_rmse",
+  "direction": "minimize",
+  "selection_scope": "within_scenario",
+  "validation_observations": 61823,
+  "training_state": "existing_outer_train_fit",
+  "train_validation_refit_decision": "pending",
+  "final_test_evaluated": false,
+  "comparison_csv": "results/metrics/xgboost_validation_comparison.csv",
+  "evaluation_protocol": {
+    "data_version": "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+    "contract_id": [
+      "air_quality_s1_s2_v5_unimputed_pretransform_contract",
+      "fe003844cbdbe4c138bc0784e2da8b4ac058c2af3ea3da19b7c28cfc300a17f8",
+      "6d60ba57dc1f3731a9d2bf0d72c29c4d01bcb0d634ced9bf7dd26f99d14a6668"
+    ],
+    "preprocessing_version": "common_fold_preprocessor",
+    "scale": false,
+    "cv_group_key": "datetime",
+    "cv_use_full_train_hour_manifest": true,
+    "random_state": 42,
+    "search": {
+      "method": "RandomizedSearchCV",
+      "candidates": 12,
+      "cv_folds": 3,
+      "scoring": "clip_zero_rmse",
+      "n_jobs": 1,
+      "refit_scope": "outer_train"
+    },
+    "prediction_policy": "clip_zero",
+    "class_policy": "shared_upper_inclusive",
+    "class_metrics_provisional": true,
+    "rolling": {
+      "window": "(t-24h,t]",
+      "min_paired_hours": 18,
+      "group_key": "station",
+      "same_split": true
+    }
+  },
+  "scenarios": {
+    "S1": {
+      "run_id": "xgboost_S1_common_tuned_v1",
+      "validation_rmse": 23.701739274823208,
+      "baseline_run_id": "xgboost_S1_common_baseline_v1",
+      "baseline_validation_rmse": 24.224095706191022,
+      "validation_rmse_improvement": 0.5223564313678146,
+      "validation_rmse_improvement_ratio": 0.02156350592828593,
+      "model": {
+        "path": "artifacts/xgboost_S1_common_tuned_v1/model.joblib",
+        "sha256": "30a8f608700891711b9bbd014143a5e6cc0c2d203ace7c211bcf3936972847b2"
+      },
+      "metadata": {
+        "path": "artifacts/xgboost_S1_common_tuned_v1/metadata.json",
+        "sha256": "df6cb5aedd09e48079c4172b8b1d61c796e563c8e5599e844ee188f621021047",
+        "run_id": "xgboost_S1_common_tuned_v1",
+        "scenario": "S1",
+        "code_commit": "ce2e2b263d5004d0ea87fa63b331d0193641fa4f",
+        "raw_feature_order_sha256": "4603b48728a6d9db105885e77d3fd1da4a358ecf14745563c3961db3294ac180",
+        "preprocessor_source_commit": "e057c89ecc5bf82123e43ebb2af95986c3185016",
+        "preprocessor_source_sha256": "f6601f93808038afa6844b952aef13db4c8679119c27387f042385e585afa975"
+      },
+      "validation_metrics": {
+        "path": "results/metrics/xgboost_S1_common_tuned_v1_validation.json",
+        "sha256": "5ad310ffd34ecb8b7bc42bc6fbab228269091a1b54c3aa14f589f1f62a7c7569"
+      },
+      "cv_results": {
+        "path": "artifacts/xgboost_S1_common_tuned_v1/cv_results.csv",
+        "sha256": "78fed9a9c58df4f22398f8d26c1bdf168a0dbe2983da28083f93b4833480f946",
+        "best_cv_rmse": 25.032697924625058,
+        "best_params": {
+          "model__subsample": 0.8,
+          "model__reg_lambda": 10,
+          "model__reg_alpha": 0.01,
+          "model__n_estimators": 500,
+          "model__min_child_weight": 1,
+          "model__max_depth": 5,
+          "model__learning_rate": 0.03,
+          "model__colsample_bytree": 1
+        }
+      },
+      "model_parameters": {
+        "objective": "reg:squarederror",
+        "base_score": null,
+        "booster": null,
+        "callbacks": null,
+        "colsample_bylevel": null,
+        "colsample_bynode": null,
+        "colsample_bytree": 1,
+        "device": "cpu",
+        "early_stopping_rounds": null,
+        "enable_categorical": true,
+        "eval_metric": "rmse",
+        "feature_types": null,
+        "feature_weights": null,
+        "gamma": null,
+        "grow_policy": null,
+        "importance_type": null,
+        "interaction_constraints": null,
+        "learning_rate": 0.03,
+        "max_bin": null,
+        "max_cat_threshold": null,
+        "max_cat_to_onehot": null,
+        "max_delta_step": null,
+        "max_depth": 5,
+        "max_leaves": null,
+        "min_child_weight": 1,
+        "missing": {
+          "nonfinite_float": "NaN"
+        },
+        "monotone_constraints": null,
+        "multi_strategy": null,
+        "n_estimators": 500,
+        "n_jobs": 1,
+        "num_parallel_tree": null,
+        "random_state": 42,
+        "reg_alpha": 0.01,
+        "reg_lambda": 10,
+        "sampling_method": null,
+        "scale_pos_weight": null,
+        "subsample": 0.8,
+        "tree_method": "hist",
+        "validate_parameters": null,
+        "verbosity": null
+      }
+    },
+    "S2": {
+      "run_id": "xgboost_S2_common_tuned_v1",
+      "validation_rmse": 14.129757472532177,
+      "baseline_run_id": "xgboost_S2_common_baseline_v1",
+      "baseline_validation_rmse": 15.135738282026821,
+      "validation_rmse_improvement": 1.0059808094946447,
+      "validation_rmse_improvement_ratio": 0.06646394055909466,
+      "model": {
+        "path": "artifacts/xgboost_S2_common_tuned_v1/model.joblib",
+        "sha256": "96f31ca0aff06dadcfff8f06b3cab95a78c7d7057b672e87f813127bf25c9e78"
+      },
+      "metadata": {
+        "path": "artifacts/xgboost_S2_common_tuned_v1/metadata.json",
+        "sha256": "894f94e6c0ba9b7f83e4b4b5aba511bfbd2eec2948f10b69ca676dc584bf2fe7",
+        "run_id": "xgboost_S2_common_tuned_v1",
+        "scenario": "S2",
+        "code_commit": "ce2e2b263d5004d0ea87fa63b331d0193641fa4f",
+        "raw_feature_order_sha256": "78933b50d2991120c36f33066d383f48e6ff28453f99ab2cdb9089fb85fe60fa",
+        "preprocessor_source_commit": "e057c89ecc5bf82123e43ebb2af95986c3185016",
+        "preprocessor_source_sha256": "f6601f93808038afa6844b952aef13db4c8679119c27387f042385e585afa975"
+      },
+      "validation_metrics": {
+        "path": "results/metrics/xgboost_S2_common_tuned_v1_validation.json",
+        "sha256": "da6178e8129d9622a6f3ed7e908d55af423b0891d6c748eeb5fe8bda09018ba2"
+      },
+      "cv_results": {
+        "path": "artifacts/xgboost_S2_common_tuned_v1/cv_results.csv",
+        "sha256": "3323c207c278e251076cdc2acf4aeb3725e12fcce815d09de6560ff59c972e29",
+        "best_cv_rmse": 13.966672843525041,
+        "best_params": {
+          "model__subsample": 1,
+          "model__reg_lambda": 0.1,
+          "model__reg_alpha": 0,
+          "model__n_estimators": 200,
+          "model__min_child_weight": 7,
+          "model__max_depth": 5,
+          "model__learning_rate": 0.1,
+          "model__colsample_bytree": 0.8
+        }
+      },
+      "model_parameters": {
+        "objective": "reg:squarederror",
+        "base_score": null,
+        "booster": null,
+        "callbacks": null,
+        "colsample_bylevel": null,
+        "colsample_bynode": null,
+        "colsample_bytree": 0.8,
+        "device": "cpu",
+        "early_stopping_rounds": null,
+        "enable_categorical": true,
+        "eval_metric": "rmse",
+        "feature_types": null,
+        "feature_weights": null,
+        "gamma": null,
+        "grow_policy": null,
+        "importance_type": null,
+        "interaction_constraints": null,
+        "learning_rate": 0.1,
+        "max_bin": null,
+        "max_cat_threshold": null,
+        "max_cat_to_onehot": null,
+        "max_delta_step": null,
+        "max_depth": 5,
+        "max_leaves": null,
+        "min_child_weight": 7,
+        "missing": {
+          "nonfinite_float": "NaN"
+        },
+        "monotone_constraints": null,
+        "multi_strategy": null,
+        "n_estimators": 200,
+        "n_jobs": 1,
+        "num_parallel_tree": null,
+        "random_state": 42,
+        "reg_alpha": 0,
+        "reg_lambda": 0.1,
+        "sampling_method": null,
+        "scale_pos_weight": null,
+        "subsample": 1,
+        "tree_method": "hist",
+        "validate_parameters": null,
+        "verbosity": null
+      }
+    }
+  }
+}

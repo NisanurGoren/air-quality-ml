@@ -1,0 +1,303 @@
+{
+  "source_sha256": {
+    "results/metrics/xgboost_final_test_protocol.json": "8491bea391638f393a1109aeb9612090633fd6685f20a6c4d8c8eb54a90f14a2",
+    "results/metrics/xgboost_model_selection.json": "7f128bc135094899360ef09f3eec3d1b4333dd1355bcff88e2fe97ec6e0ec244",
+    "results/metrics/xgboost_final_test_comparison.csv": "3f24b76b4675d8ad2f2392c43f5a84f3ad4d409732cb1b5b4377a607cc9d1ef1",
+    "results/metrics/xgboost_S1_common_tuned_v1_validation.json": "5ad310ffd34ecb8b7bc42bc6fbab228269091a1b54c3aa14f589f1f62a7c7569",
+    "results/metrics/xgboost_S1_common_tuned_v1_test.json": "0803a6bfb0a6b683093177eef5ec1074b95bac3f109a644b56df78e9afa3fe4e",
+    "results/predictions/xgboost_S1_common_tuned_v1_test.csv": "d195927b70a5617e4e9091680de5acc0ba37dc791890f8aae3897f3b63dd705b",
+    "results/predictions/xgboost_S1_common_tuned_v1_test_raw.csv": "68b82b6baccc54ac6eba65cf0d7ae88c9264aa467868f88c89897671867cd913",
+    "results/metrics/xgboost_S2_common_tuned_v1_validation.json": "da6178e8129d9622a6f3ed7e908d55af423b0891d6c748eeb5fe8bda09018ba2",
+    "results/metrics/xgboost_S2_common_tuned_v1_test.json": "e096a4483cd5a33733bcdb47e0f21c7f552f7b5ae4c49371948541e648f09805",
+    "results/predictions/xgboost_S2_common_tuned_v1_test.csv": "c76641e23f344f112df35fb2780a7dc71d0775b221ec1d34fa01cfe94adb1e8a",
+    "results/predictions/xgboost_S2_common_tuned_v1_test_raw.csv": "7eadee47093d7e5abc2bae4b022cc487ac76eb080e8731af784f3436ca591c6a"
+  },
+  "outputs_sha256": {
+    "01_validation_test_rmse.png": "a4c604ff60be6d950b682d7dba4673c4a35b8e64cad8cdcfc8057b763f642d32",
+    "02_validation_test_accuracy.png": "64ac073efa61f744d4628715104177d95335b0f458274fd50067918f868c1432",
+    "03_hourly_confusion_matrices.png": "f2752903d1f0451b7f1c313bb736fc26b6fcb70829c98d13370a30aa78f045b0",
+    "04_rolling_confusion_matrices.png": "2df7b18fff84d4a0893afa73b5625d3ebe7d9fcb90ad764c6822dacd919127ba",
+    "05_class_scores.png": "bc5b2aed74df8f30f8080d483e91e7a19854116d45e6761ea42d4d565435b684",
+    "06_station_errors.png": "afa0931ccea23374478c897d01915e61c6932af82234fd78cf38a44950bb3d75",
+    "07_actual_vs_predicted.png": "472016657a7f85d1dd2b287617cbaa0ffc801f1a943b9b37e36fb8c6797c5560",
+    "08_residual_distribution.png": "5791cd18bfe3143be08423c185f85faa1d1bd7bbdf20c49e4c069212d37f0fcd"
+  },
+  "run_ids": [
+    "xgboost_S1_common_tuned_v1",
+    "xgboost_S2_common_tuned_v1"
+  ],
+  "scope": "xgboost_model_evaluation",
+  "team_common_coverage_verified": false,
+  "linear_regression_comparison_status": "pending",
+  "project_success_status": "pending",
+  "csv_float_precision": "round_trip",
+  "prediction_policy": "clip_zero",
+  "class_policy": "shared_upper_inclusive",
+  "accuracy_target": {
+    "value": 0.8,
+    "scale": "hourly"
+  },
+  "rolling": {
+    "window": "(t-24h,t]",
+    "min_paired_hours": 18
+  },
+  "station_metrics": [
+    {
+      "station": "Aotizhongxin",
+      "S1_n_samples": 5173,
+      "S1_rmse": 20.81852524201445,
+      "S1_mae": 12.92043740423092,
+      "S2_n_samples": 5173,
+      "S2_rmse": 11.81480707504583,
+      "S2_mae": 6.291243886898086
+    },
+    {
+      "station": "Changping",
+      "S1_n_samples": 5201,
+      "S1_rmse": 19.42907289264925,
+      "S1_mae": 12.847939455286857,
+      "S2_n_samples": 5201,
+      "S2_rmse": 9.84865191808553,
+      "S2_mae": 6.112015480766891
+    },
+    {
+      "station": "Dingling",
+      "S1_n_samples": 5045,
+      "S1_rmse": 15.042790273507592,
+      "S1_mae": 9.129475709054585,
+      "S2_n_samples": 5045,
+      "S2_rmse": 9.851081341434963,
+      "S2_mae": 5.252871470432452
+    },
+    {
+      "station": "Dongsi",
+      "S1_n_samples": 5082,
+      "S1_rmse": 24.870562227905705,
+      "S1_mae": 14.231646516634132,
+      "S2_n_samples": 5082,
+      "S2_rmse": 16.004534906335603,
+      "S2_mae": 7.659199135362609
+    },
+    {
+      "station": "Guanyuan",
+      "S1_n_samples": 5159,
+      "S1_rmse": 20.698609692887366,
+      "S1_mae": 13.351110272916811,
+      "S2_n_samples": 5159,
+      "S2_rmse": 11.834371519849448,
+      "S2_mae": 6.97246816031668
+    },
+    {
+      "station": "Gucheng",
+      "S1_n_samples": 5160,
+      "S1_rmse": 25.252028977988196,
+      "S1_mae": 15.334735863392382,
+      "S2_n_samples": 5160,
+      "S2_rmse": 13.824021978995257,
+      "S2_mae": 7.037733926121579
+    },
+    {
+      "station": "Huairou",
+      "S1_n_samples": 5176,
+      "S1_rmse": 20.183794753552053,
+      "S1_mae": 11.422821801440817,
+      "S2_n_samples": 5176,
+      "S2_rmse": 11.69725159696967,
+      "S2_mae": 5.484053007624985
+    },
+    {
+      "station": "Nongzhanguan",
+      "S1_n_samples": 5172,
+      "S1_rmse": 24.064339942179732,
+      "S1_mae": 13.366980573855347,
+      "S2_n_samples": 5172,
+      "S2_rmse": 13.004724737589175,
+      "S2_mae": 6.548100833134972
+    },
+    {
+      "station": "Shunyi",
+      "S1_n_samples": 5113,
+      "S1_rmse": 22.708352248167653,
+      "S1_mae": 12.931868743318274,
+      "S2_n_samples": 5113,
+      "S2_rmse": 12.4892779291045,
+      "S2_mae": 6.453209180491977
+    },
+    {
+      "station": "Tiantan",
+      "S1_n_samples": 5185,
+      "S1_rmse": 24.866771387113594,
+      "S1_mae": 13.769476877734885,
+      "S2_n_samples": 5185,
+      "S2_rmse": 15.308127183578051,
+      "S2_mae": 7.549845901801248
+    },
+    {
+      "station": "Wanliu",
+      "S1_n_samples": 5195,
+      "S1_rmse": 20.224489007104438,
+      "S1_mae": 13.181637544099589,
+      "S2_n_samples": 5195,
+      "S2_rmse": 11.618363247444611,
+      "S2_mae": 6.412092343996762
+    },
+    {
+      "station": "Wanshouxigong",
+      "S1_n_samples": 5176,
+      "S1_rmse": 26.44129868258218,
+      "S1_mae": 15.049129558447893,
+      "S2_n_samples": 5176,
+      "S2_rmse": 13.80561033617066,
+      "S2_mae": 6.885870724686146
+    }
+  ],
+  "scatter": {
+    "sampling": "all",
+    "axis_range": [
+      0,
+      855.8749999999999
+    ]
+  },
+  "residuals": {
+    "full_bin_edges": [
+      -647.7164459228516,
+      -632.4241034984589,
+      -617.1317610740662,
+      -601.8394186496735,
+      -586.5470762252808,
+      -571.2547338008881,
+      -555.9623913764954,
+      -540.6700489521027,
+      -525.37770652771,
+      -510.08536410331726,
+      -494.79302167892456,
+      -479.50067925453186,
+      -464.20833683013916,
+      -448.91599440574646,
+      -433.62365198135376,
+      -418.33130955696106,
+      -403.03896713256836,
+      -387.74662470817566,
+      -372.45428228378296,
+      -357.16193985939026,
+      -341.86959743499756,
+      -326.57725501060486,
+      -311.28491258621216,
+      -295.99257016181946,
+      -280.70022773742676,
+      -265.40788531303406,
+      -250.11554288864136,
+      -234.82320046424866,
+      -219.53085803985596,
+      -204.23851561546326,
+      -188.94617319107056,
+      -173.65383076667786,
+      -158.36148834228516,
+      -143.06914591789246,
+      -127.77680349349976,
+      -112.48446106910706,
+      -97.19211864471436,
+      -81.89977622032166,
+      -66.60743379592896,
+      -51.315091371536255,
+      -36.022748947143555,
+      -20.730406522750854,
+      -5.438064098358154,
+      9.854278326034546,
+      25.146620750427246,
+      40.438963174819946,
+      55.73130559921265,
+      71.02364802360535,
+      86.31599044799805,
+      101.60833287239075,
+      116.90067529678345,
+      132.19301772117615,
+      147.48536014556885,
+      162.77770256996155,
+      178.07004499435425,
+      193.36238741874695,
+      208.65472984313965,
+      223.94707226753235,
+      239.23941469192505,
+      254.53175711631775,
+      269.82409954071045,
+      285.11644196510315,
+      300.40878438949585,
+      315.70112681388855,
+      330.99346923828125
+    ],
+    "detail_bin_edges": [
+      -100,
+      -95,
+      -90,
+      -85,
+      -80,
+      -75,
+      -70,
+      -65,
+      -60,
+      -55,
+      -50,
+      -45,
+      -40,
+      -35,
+      -30,
+      -25,
+      -20,
+      -15,
+      -10,
+      -5,
+      0,
+      5,
+      10,
+      15,
+      20,
+      25,
+      30,
+      35,
+      40,
+      45,
+      50,
+      55,
+      60,
+      65,
+      70,
+      75,
+      80,
+      85,
+      90,
+      95,
+      100
+    ],
+    "quantiles_05_50_95": {
+      "S1": [
+        -30.787467193603515,
+        -0.010800361633300781,
+        29.341069030761695
+      ],
+      "S2": [
+        -12.795948791503905,
+        0.44385528564453125,
+        14.565974044799804
+      ]
+    }
+  },
+  "png_dpi": 300,
+  "palette": {
+    "S1": "#195881",
+    "S2": "#147869",
+    "actual": "#25354B",
+    "accent": "#AD5808"
+  },
+  "versions": {
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "pillow": "13.0.0",
+    "scikit-learn": "1.9.1"
+  },
+  "generator": {
+    "module": "air_quality.models.xgboost.final_test_figures",
+    "sha256": "12a0d04a37d442721a0566e3514790b6bc41e45863d70d97529a92cf78d3214f"
+  }
+}

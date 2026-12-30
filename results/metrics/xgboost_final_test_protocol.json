@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "approved": true,
+  "approval_reference": "Bu çalışma oturumundaki Aşama 18B talebinde kullanıcının bildirdiği Beyza, Nisanur, Zeynep, Emre, Bilal ve Berke onayı.",
+  "selection_sha256": "7f128bc135094899360ef09f3eec3d1b4333dd1355bcff88e2fe97ec6e0ec244",
+  "train_validation_refit_decision": "keep_outer_train",
+  "prediction_policy": "clip_zero",
+  "class_policy": "shared_upper_inclusive",
+  "rolling": {
+    "window": "(t-24h,t]",
+    "group_key": "station",
+    "same_split": true,
+    "min_paired_hours": 18
+  },
+  "success_criterion": {
+    "comparison_model": "linear_regression",
+    "min_relative_rmse_reduction": 0.10,
+    "min_level_accuracy": 0.80,
+    "accuracy_scale": "hourly"
+  },
+  "test_parquet_sha256": {
+    "S1_X_test_raw_pretransform.parquet": "c8099a0191a676b7e816f840f0f0aa3f07ede24dd30ac7753eb6e9c9a6735af3",
+    "S2_X_test_raw_pretransform.parquet": "a774f8ce17aa69f6d416d6154b58a5643571b5cdb5e05926e81122663f0de668",
+    "S2_full_context_test_pretransform.parquet": "0f90bb9fe9f2f267f9b1ab3d5854712ae92abc3d15d80854e8fe67387fc8f035",
+    "keys_test.parquet": "e12ab69496c3adb94c33d8005c9cc25ff186cc94a85b636e81b57bbfa51ca2d1",
+    "y_test.parquet": "7c3f121ebdf8303c0524b4d9404cd2dad2d53240d7a47fdb95125948094e459c"
+  }
+}

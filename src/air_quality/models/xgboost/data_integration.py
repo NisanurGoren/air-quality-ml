@@ -1,6 +1,7 @@
 """Ortak v5 S1/S2 paketinin XGBoost için salt okunur bağlantısı."""
 
 import json
+from contextlib import ExitStack
 from dataclasses import dataclass
 from hashlib import file_digest, sha256
 from importlib import import_module
@@ -176,6 +177,53 @@ def _validate_rows(X, targets, keys, context, manifest, scenario, split, n_rows)
     return X.iloc[order].reset_index(drop=True), y[order], sorted_keys
 
 
+def _require_pyarrow() -> None:
+    try:
+        import_module("pyarrow")
+    except ImportError as error:
+        raise ImportError("S1/S2 Parquet verisini okumak için etkin Python ortamında PyArrow gerekli.") from error
+
+
+def _read_split_manifest(root: Path, *, strict_dimensions: bool):
+    source_sha256 = {}
+    contract_bytes = (root / _CONTRACT_FILE).read_bytes()
+    source_sha256[_CONTRACT_FILE] = sha256(contract_bytes).hexdigest()
+    contract = json.loads(contract_bytes.decode("utf-8-sig"))
+    counts = _validate_contract(contract, strict_dimensions)
+    with (root / _HOURS_FILE).open("rb") as stream:
+        source_sha256[_HOURS_FILE] = file_digest(stream, "sha256").hexdigest()
+        stream.seek(0)
+        manifest = _validate_hours(pd.read_csv(stream), strict_dimensions)
+    return contract, counts, manifest, source_sha256
+
+
+def _split_table_names(scenario: str, tag: str) -> tuple[str, ...]:
+    return (
+        f"{scenario}_X_{tag}_raw_pretransform.parquet", f"y_{tag}.parquet",
+        f"keys_{tag}.parquet", f"S2_full_context_{tag}_pretransform.parquet",
+    )
+
+
+def _read_split_tables(
+    root: Path, scenario: str, tag: str, source_sha256: dict[str, str],
+    *, expected_sha256: dict[str, str] | None = None,
+):
+    if tag == "test" and expected_sha256 is None:
+        raise ValueError("Test Parquet dosyaları için onaylı SHA256 referansları gerekli.")
+    with ExitStack() as stack:
+        streams = []
+        for name in _split_table_names(scenario, tag):
+            stream = stack.enter_context((root / name).open("rb"))
+            digest = file_digest(stream, "sha256").hexdigest()
+            if expected_sha256 is not None and digest != expected_sha256.get(name):
+                raise ValueError(f"Test Parquet SHA256 değeri uyuşmuyor: {name}")
+            source_sha256[name] = digest
+            stream.seek(0)
+            streams.append(stream)
+        # Her dosyanın özeti doğrulanmadan hiçbir Parquet tablosu ayrıştırılmaz.
+        return [pd.read_parquet(stream, engine="pyarrow").reset_index(drop=True) for stream in streams]
+
+
 def load_split(
     scenario: str,
     split: str,
@@ -195,30 +243,13 @@ def load_split(
     """
     if scenario not in _FEATURES or split not in ("train", "validation"):
         raise ValueError("Yalnızca S1/S2 ve train/validation desteklenir.")
-    try:
-        import_module("pyarrow")
-    except ImportError as error:
-        raise ImportError("S1/S2 Parquet verisini okumak için etkin Python ortamında PyArrow gerekli.") from error
+    _require_pyarrow()
     root = Path(directory)
-    source_sha256 = {}
-    contract_bytes = (root / _CONTRACT_FILE).read_bytes()
-    source_sha256[_CONTRACT_FILE] = sha256(contract_bytes).hexdigest()
-    contract = json.loads(contract_bytes.decode("utf-8-sig"))
-    counts = _validate_contract(contract, strict_dimensions)
-    with (root / _HOURS_FILE).open("rb") as stream:
-        source_sha256[_HOURS_FILE] = file_digest(stream, "sha256").hexdigest()
-        stream.seek(0)
-        manifest = _validate_hours(pd.read_csv(stream), strict_dimensions)
+    contract, counts, manifest, source_sha256 = _read_split_manifest(
+        root, strict_dimensions=strict_dimensions,
+    )
     tag = "train" if split == "train" else "val"
-    tables = []
-    for name in (
-        f"{scenario}_X_{tag}_raw_pretransform.parquet", f"y_{tag}.parquet",
-        f"keys_{tag}.parquet", f"S2_full_context_{tag}_pretransform.parquet",
-    ):
-        with (root / name).open("rb") as stream:
-            source_sha256[name] = file_digest(stream, "sha256").hexdigest()
-            stream.seek(0)
-            tables.append(pd.read_parquet(stream, engine="pyarrow").reset_index(drop=True))
+    tables = _read_split_tables(root, scenario, tag, source_sha256)
     X, y, metadata = _validate_rows(*tables, manifest, scenario, split, counts[split])
     return LoadedSplit(
         X, y, metadata, scenario, split, DATA_VERSION, _FEATURES[scenario], NUMERIC_PREDICTORS,
